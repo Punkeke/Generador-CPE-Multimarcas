@@ -26,7 +26,7 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 .cmd{flex-direction:row;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer}.cmd input{flex:none;margin-top:3px;accent-color:var(--ac)}.cmd code{color:var(--tx);overflow-wrap:anywhere}.cmd span{display:block}
 .cmd .av{color:var(--wa)}h3{margin:12px 0 2px;font-size:.85rem}.nota{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
 #msg{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--inl);background:var(--in);margin:0 0 14px}#msg.bad{border-color:var(--ac);background:var(--er)}#msg:empty{display:none}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools select{width:auto}.tools i{flex:1}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools select{width:auto}.tools i{flex:1}#bp{color:var(--ac)}
 #lienzo{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow:auto;height:min(72vh,820px);touch-action:pan-x pan-y}
 #lienzo svg{display:block;margin:auto}#lienzo [data-n]{cursor:grab;touch-action:none}#lienzo [data-l]{cursor:pointer}
 #lienzo g:focus{outline:none}#lienzo [data-n]:focus-visible .caja{stroke:#1769c2;stroke-width:3}
@@ -59,13 +59,13 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 <div>
 <div id="msg" role="status"></div>
 <div class="tools">
-<select id="nt" aria-label="Tipo de equipo para agregar"></select><button type="button" id="ag">Agregar</button><button type="button" id="un" aria-pressed="false">Conectar</button><button type="button" id="au">Ordenar</button><button type="button" id="dz">Deshacer</button>
+<select id="nt" aria-label="Tipo de equipo para agregar"></select><button type="button" id="ag">Agregar</button><button type="button" id="un" aria-pressed="false">Conectar</button><button type="button" id="ds" aria-pressed="false">Desconectar</button><button type="button" id="au">Ordenar</button><button type="button" id="dz">Deshacer</button>
 <i></i>
 <button type="button" id="zm" aria-label="Alejar">−</button><button type="button" id="za">Ajustar</button><button type="button" id="zp" aria-label="Acercar">+</button>
 </div>
 <div id="lienzo"></div>
 <section class="panel" id="insp" hidden></section>
-<div class="fila" style="margin-bottom:14px"><button type="button" id="png" class="pri">Descargar PNG</button><button type="button" id="svg">Descargar SVG</button><button type="button" id="gj">Guardar proyecto</button><button type="button" id="aj">Abrir proyecto</button><input type="file" id="fj" accept=".json,application/json" hidden></div>
+<div class="fila" style="margin-bottom:14px"><button type="button" id="png" class="pri">Descargar PNG</button><button type="button" id="svg">Descargar SVG</button><button type="button" id="gj">Guardar proyecto</button><button type="button" id="aj">Abrir proyecto</button><button type="button" id="bp">Borrar proyecto</button><input type="file" id="fj" accept=".json,application/json" hidden></div>
 <div id="tablas"></div>
 </div>
 </main>
@@ -238,7 +238,7 @@ function adivina(txt,redTxt=''){const r=[['movil',/iphone|android|galaxy|ipad/i]
 const VIRT=/^(00:0c:29|00:50:56|00:15:5d)/;
 
 // ---------- Construcción de la topología ----------
-let S={nodes:[],links:[]},D=null,sel=null,une=null,zoom=1,hist=[],tocado=false,seq=1;
+let S={nodes:[],links:[]},D=null,sel=null,une=null,corte=false,zoom=1,hist=[],tocado=false,seq=1;
 function construir(d,max){
  const N=[],E=[],info=[],nodo=(t,n,l,x={})=>{const o={id:'n'+seq++,t,n,d:l.filter(Boolean),x:0,y:0,...x};N.push(o);return o},une=(a,b,l='',k='')=>{const o={id:'l'+seq++,a:a.id,b:b.id,l,k};E.push(o);return o};
  const F=d.ifs,I=n=>F[n]=F[n]||{n};
@@ -380,7 +380,7 @@ function dibujo(final){
 function pintar(){
  const {s,w,h}=dibujo(false),z=$('lienzo'),foco=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.n;s.setAttribute('width',w*zoom);s.setAttribute('height',h*zoom);z.replaceChildren(s);z.classList.toggle('une',une!==null);
  if(foco){const e=z.querySelector(`[data-n="${foco}"]`);if(e)e.focus({preventScroll:true})}
- const v=!S.nodes.length;for(const i of ['png','svg','gj','au'])$(i).disabled=v;$('dz').disabled=!hist.length;$('un').className=une!==null?'on':'';$('un').setAttribute('aria-pressed',une!==null);
+ const v=!S.nodes.length;for(const i of ['png','svg','gj','au'])$(i).disabled=v;$('dz').disabled=!hist.length;for(const [i,on] of [['un',une!==null&&!corte],['ds',une!==null&&corte]]){$(i).className=on?'on':'';$(i).setAttribute('aria-pressed',on)}$('ds').disabled=!S.links.length;$('bp').disabled=v&&!$('txt').value&&!$('cli').value;
  try{sessionStorage.setItem('topologia',JSON.stringify(proyecto()))}catch(e){}
 }
 function ajustar(){const {w,h}=dibujo(true),z=$('lienzo');zoom=Math.max(.15,Math.min(1.2,(z.clientWidth-4)/w,(z.clientHeight-4)/h));pintar()}
@@ -400,6 +400,13 @@ function panel(){
 }
 function borrar(){if(!sel)return;antes();S.links=S.links.filter(l=>l.id!=sel&&l.a!=sel&&l.b!=sel);S.nodes=S.nodes.filter(n=>n.id!=sel);S.nodes.forEach(n=>{if(n.p==sel){delete n.p;delete n.r}});sel=null;panel();pintar()}
 const elegir=id=>{
+ // Desconectar: se elige la línea, o los dos equipos que une
+ if(une!==null&&corte){
+  const quita=f=>{antes();S.links=S.links.filter(l=>!f(l));une=null;sel=null;panel();nota('Enlace eliminado. Puedes recuperarlo con "Deshacer".')};
+  if(S.links.some(l=>l.id==id))quita(l=>l.id==id);
+  else if(!une){une=id;nota('Ahora elige el equipo que quieres desconectar de este.')}
+  else if(une!=id){const f=l=>(l.a==une&&l.b==id)||(l.a==id&&l.b==une);if(S.links.some(f))quita(f);else{une='';nota('Esos equipos no están conectados directamente. Elige una línea o dos equipos unidos por una.')}}
+  return pintar()}
  if(une!==null&&S.nodes.some(n=>n.id==id)){
   if(!une){une=id;nota('Ahora elige el segundo equipo.');return pintar()}
   if(une!=id){if(S.links.some(l=>(l.a==une&&l.b==id)||(l.a==id&&l.b==une)))nota('Esos equipos ya están conectados.');else{antes();S.links.push({id:'l'+seq++,a:une,b:id,l:'',k:''});nota('Equipos conectados.')}une=null}
@@ -420,7 +427,15 @@ const elegir=id=>{
   else if(e.key=='Enter'||e.key==' '){e.preventDefault();elegir(n.id)}else if(e.key=='Delete'){sel=n.id;borrar()}});
 }
 $('ag').onclick=()=>{antes();const t=$('nt').value,r=S.nodes.length?Math.max(...S.nodes.map(n=>n.x)):0,n={id:'n'+seq++,t,n:T[t][0],d:[],x:S.nodes.length?r+W+40:200,y:0};S.nodes.push(n);sel=n.id;panel();ajustar();nota('Equipo agregado a la derecha. Edítalo abajo y usa "Conectar" para unirlo.')};
-$('un').onclick=()=>{une=une===null?'':null;nota(une===''?'Elige el primer equipo.':'');pintar()};
+const modo=(c,t)=>{const on=une!==null&&corte==c;une=on?null:'';corte=c;nota(on?'':t);pintar()};
+$('un').onclick=()=>modo(false,'Elige el primer equipo.');
+$('ds').onclick=()=>modo(true,'Elige la línea que quieres quitar, o los dos equipos que une.');
+$('bp').onclick=()=>{
+ if(!confirm('¿Borrar el proyecto? Se eliminan el dibujo, el texto pegado y los datos del cliente. No se puede deshacer.'))return;
+ S={nodes:[],links:[]};D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';$('tablas').replaceChildren();panel();ajustar();
+ try{sessionStorage.removeItem('topologia')}catch(e){}
+ nota('Proyecto borrado de este navegador. Los archivos que hayas descargado no se eliminan.')};
+$('txt').oninput=()=>$('bp').disabled=!S.nodes.length&&!$('txt').value&&!$('cli').value;
 $('au').onclick=()=>{antes();ordenar();ajustar()};
 $('dz').onclick=()=>{const h=hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));sel=null;panel();pintar()};
 $('zp').onclick=()=>{zoom=Math.min(3,zoom*1.25);pintar()};$('zm').onclick=()=>{zoom=Math.max(.15,zoom/1.25);pintar()};$('za').onclick=ajustar;
