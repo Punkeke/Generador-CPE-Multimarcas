@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador FortiGate – Mercado Empresas</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--field:#f8fafc;--tx:#172230;--mu:#586677;--ln:#d5dde6;--ac:#c4161c;--on:#fff;--er:#fdeced;--in:#eaf3fd;--inl:#1769c2;--ok:#e8f6ed;--okl:#1b7f43;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--in:#172b40;--inl:#5aa9ff;--ok:#16321f;--okl:#4ccb7a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--in:#172b40;--inl:#5aa9ff;--ok:#16321f;--okl:#4ccb7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 24px;background:var(--card);border-bottom:3px solid var(--ac)}
+header div{margin-right:auto}h1{margin:0;font-size:1.3rem}header p{margin:0;color:var(--mu)}
+#badge{padding:5px 14px;border-radius:99px;font-weight:700;background:var(--ok);border:1px solid var(--okl)}
+#badge.bad{background:var(--er);border-color:var(--ac)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start;max-width:1400px;margin:auto;padding:20px 24px}
+fieldset,details{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin:0 0 14px;padding:16px;box-shadow:0 2px 8px #0f172a14;min-width:0}
+fieldset{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+legend{float:left;font-weight:700;font-size:1rem}legend,.ck{grid-column:1/-1}
+details fieldset{box-shadow:none;margin:12px 0 0}
+summary{cursor:pointer;font-weight:700}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--mu);min-width:0}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--field);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-width:0;width:100%;transition:border-color .15s,box-shadow .15s,background .15s}
+:is(input,select,textarea):focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+:is(button,summary,input[type=checkbox]):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button{width:auto;cursor:pointer;font-weight:600}
+button:hover:enabled{border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}
+details>button{margin-top:10px}
+.ck{flex-direction:row;align-items:center;gap:10px;font-size:.9rem;color:var(--tx);cursor:pointer}
+label.ck:has(textarea){flex-direction:column;align-items:stretch;gap:4px}
+input[type=checkbox]{appearance:none;flex:none;width:40px;height:22px;padding:0;border-radius:99px;background:var(--ln) radial-gradient(circle at 11px 50%,#fff 8px,#0000 9px);cursor:pointer}
+input[type=checkbox]:checked{background:var(--ac) radial-gradient(circle at 27px 50%,#fff 8px,#0000 9px);border-color:var(--ac)}
+section{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px);min-width:0}
+#msg,#info,#step{margin:0;padding:10px 14px;border-radius:8px;border-left:5px solid var(--ac);background:var(--er);white-space:pre-wrap;max-height:22vh;overflow:auto;flex:none}
+#info{border-color:var(--inl);background:var(--in)}
+#step{border-color:#d98e04;background:var(--field);font:13px/1.5 Consolas,monospace}
+#msg.good{border-color:var(--okl);background:var(--ok)}
+#msg:empty,#info:empty,#step:empty{display:none}
+.term{display:flex;flex-direction:column;min-height:260px;flex:1;background:#080d14;border:1px solid #273445;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0004}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#161f2b}
+.bar span{margin-right:auto;color:#aab8c8;font:13px Consolas,monospace}
+.bar button{background:#222e3d;color:#fff;border-color:#3a4a5e}
+.bar #cp{background:#c4161c;border-color:#c4161c}.bar #cp.done{background:#1b7f43;border-color:#1b7f43}
+#out{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 "Cascadia Code",Consolas,monospace}
+footer{text-align:right;padding:0 24px 16px;font-size:.75rem;color:var(--mu)}
+[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}section{position:static;max-height:none}#out{max-height:70vh}}
+@media(max-width:480px){fieldset{grid-template-columns:1fr}header{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+#prod textarea{margin:10px 0}#ed details>summary+fieldset{border:0;padding:0}#ed legend{display:none}
+.al{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--ac);background:var(--er);max-height:22vh;overflow:auto}.al:empty{display:none}
+.term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 Consolas,monospace}
+#prod .term{min-height:180px}
+</style>
+</head>
+<body>
+<header><div><h1>Generador de configuración FortiGate</h1><p>ClaroVTR Mercado Empresas · CLI para CPE</p></div><span id="badge" role="status"></span><button type="button" id="theme">Cambiar tema</button></header>
+<nav id="vendors" aria-label="Marca"><button type="button" data-v="fortinet" class="on">Fortinet</button><button type="button" data-v="cisco">Cisco</button><button type="button" data-v="huawei">Huawei</button></nav>
+<nav><button type="button" id="t1" class="on">Equipo nuevo</button><button type="button" id="t2">Equipo en producción</button></nav>
+<main>
+<form id="f" onsubmit="return false">
+<fieldset><legend>Equipo</legend>
+<label>Modelo<select id="model"></select></label>
+<label>Nombre del equipo / cliente (opcional)<input id="host" maxlength="35" placeholder="ej. CLIENTE-SUCURSAL"></label>
+<label>Puerto WAN<input id="wp"></label>
+<label>Interfaz LAN del equipo<input id="lp"></label>
+</fieldset>
+<fieldset><legend>WAN</legend>
+<label>Modalidad<select id="wm"><option value="static">Estática (IP fija)</option><option value="dhcp">DHCP cliente</option><option value="pppoe">PPPoE</option></select></label>
+<label>VLAN ID (opcional)<input id="vlan" placeholder="ej. 2000"></label>
+<label class="s">IP WAN cliente<input id="wip" placeholder="ej. 192.168.145.122"></label>
+<label class="s">Máscara<select id="wmask"></select></label>
+<label class="s">Gateway (vacío = automático)<input id="gw"></label>
+<label class="p">Usuario PPPoE<input id="pu"></label>
+<label class="p">Clave PPPoE<input id="pp" type="password"></label>
+</fieldset>
+<fieldset><legend>LAN</legend>
+<label>Direccionamiento de los equipos<select id="dh"><option value="on">DHCP server activado</option><option value="off">Estático (sin DHCP)</option></select></label>
+<label>IP LAN (gateway)<input id="lip" placeholder="ej. 200.29.218.57"></label>
+<label>Máscara<select id="lmask"></select></label>
+<label class="d">Inicio rango (vacío = auto)<input id="ds"></label>
+<label class="d">Fin rango (vacío = auto)<input id="de"></label>
+<label>DNS 1<input id="d1" value="200.27.2.65"></label>
+<label>DNS 2<input id="d2" value="200.27.2.66"></label>
+<label>DNS 3<input id="d3" value="8.8.8.8"></label>
+<label>DNS 4 (opcional)<input id="d4"></label>
+</fieldset>
+<fieldset><legend>Loopback</legend>
+<label class="ck"><input type="checkbox" id="lo">Este cliente lleva Loopback</label>
+<label class="l">IP Loopback<input id="oip"></label>
+<label class="l">Máscara<select id="omask"></select></label>
+</fieldset>
+<details><summary>VLANs adicionales (opcional)</summary>
+<div id="vl"></div>
+<button type="button" id="add">Agregar VLAN</button>
+</details>
+<template id="tv"><fieldset><legend>VLAN</legend>
+<label>Nombre<input data-k="n" maxlength="15" placeholder="ej. VOZ"></label>
+<label>VLAN ID<input data-k="id"></label>
+<label>Puerto (vacío = LAN)<input data-k="port"></label>
+<label>IP gateway<input data-k="ip"></label>
+<label>Máscara<select data-k="m"></select></label>
+<label>DHCP server<select data-k="dh"><option value="on">Activado</option><option value="off">Estático</option></select></label>
+<label>VDOM (vacío = root)<input data-k="vd"></label>
+<button type="button">Quitar</button>
+</fieldset></template>
+<details><summary>DHCP adicionales (opcional)</summary>
+<div id="hl"></div>
+<button type="button" id="addh">Agregar DHCP</button>
+</details>
+<template id="th"><fieldset><legend>DHCP en otra interfaz</legend>
+<label>Interfaz o puerto<input data-k="n" maxlength="15" placeholder="ej. dmz"></label>
+<label>IP gateway<input data-k="ip"></label>
+<label>Máscara<select data-k="m"></select></label>
+<label>Inicio (vacío = auto)<input data-k="a"></label>
+<label>Fin (vacío = auto)<input data-k="b"></label>
+<label>VDOM (vacío = root)<input data-k="vd"></label>
+<button type="button">Quitar</button>
+</fieldset></template>
+<details><summary>WAN adicionales (opcional)</summary>
+<div id="al"></div>
+<button type="button" id="addw">Agregar WAN</button>
+</details>
+<template id="tw"><fieldset><legend>WAN adicional</legend>
+<label>Puerto<input data-k="port" placeholder="ej. wan2"></label>
+<label>VLAN ID (opcional)<input data-k="id"></label>
+<label>Nombre (si lleva VLAN)<input data-k="n" maxlength="15" placeholder="ej. WAN-RESPALDO"></label>
+<label>Modalidad<select data-k="mo"><option value="static">Estática</option><option value="dhcp">DHCP</option></select></label>
+<label>IP (estática)<input data-k="ip"></label>
+<label>Máscara<select data-k="m"></select></label>
+<label>Gateway (vacío = auto)<input data-k="gw"></label>
+<label>Distancia (10 = igual a la principal)<input data-k="di" value="20"></label>
+<label>VDOM (vacío = root)<input data-k="vd"></label>
+<button type="button">Quitar</button>
+</fieldset></template>
+<details><summary>VDOM (opcional)</summary>
+<fieldset><legend>VDOM</legend>
+<label class="ck"><input type="checkbox" id="vd">Este equipo usa VDOM</label>
+<label class="ck">Nombres separados por coma (además de root)<textarea id="vdn" rows="1"></textarea></label>
+</fieldset></details>
+<details><summary>Rutas estáticas (opcional)</summary>
+<div id="rl"></div>
+<button type="button" id="addr">Agregar ruta</button>
+</details>
+<template id="tr"><fieldset><legend>Ruta estática</legend>
+<label>Red destino<input data-k="dst" placeholder="ej. 10.12.20.0/24"></label>
+<label>Gateway<input data-k="gw" placeholder="ej. 10.240.0.202"></label>
+<label>Interfaz (vacío = LAN)<input data-k="dev"></label>
+<label>Distancia (opcional)<input data-k="di"></label>
+<label>VDOM (vacío = root)<input data-k="vd"></label>
+<button type="button">Quitar</button>
+</fieldset></template>
+<details><summary>BGP (opcional)</summary>
+<fieldset><legend>BGP</legend>
+<label class="ck"><input type="checkbox" id="bgp">Este cliente usa BGP</label>
+<label>AS local<input id="as"></label>
+<label>Router ID (opcional)<input id="rid"></label>
+<label class="ck">Vecinos, uno por línea: IP, AS remoto, clave (opcional)<textarea id="nb" rows="3"></textarea></label>
+<label class="ck">Redes extra a anunciar, una por línea (ej. 10.0.0.0/24)<textarea id="nw" rows="3"></textarea></label>
+<label class="ck"><input type="checkbox" id="bl" checked>Anunciar la subred LAN</label>
+<label class="ck"><input type="checkbox" id="bo">Anunciar la Loopback</label>
+<label class="ck"><input type="checkbox" id="bs">Sesión BGP desde la Loopback</label>
+<label class="ck"><input type="checkbox" id="rc">Redistribuir redes conectadas</label>
+<label class="ck"><input type="checkbox" id="rs">Redistribuir rutas estáticas</label>
+<label class="ck"><input type="checkbox" id="sr" checked>Mantener la ruta estática por defecto</label>
+</fieldset></details>
+<fieldset><legend>Acceso y política</legend>
+<label class="ck"><input type="checkbox" id="mw">Permitir HTTPS y SSH por la WAN (además de ping)</label>
+<label class="ck"><input type="checkbox" id="ins">Incluir HTTP y Telnet en LAN (inseguro)</label>
+<label class="ck"><input type="checkbox" id="pol" checked>Borrar políticas 1 y 2 y crear ANY-ANY</label>
+<label class="ck"><input type="checkbox" id="nat">NAT en la política (solo si la LAN es privada)</label>
+</fieldset>
+</form>
+<section>
+<div id="msg" role="status"></div>
+<pre id="step"></pre>
+<div id="info"></div>
+<div class="term"><div class="bar"><span>FortiOS CLI</span><button id="cp">Copiar configuración</button><button id="dl">Descargar .txt</button></div><pre id="out"></pre></div>
+</section>
+</main>
+<main id="prod" hidden>
+<div>
+<details open><summary>Configuración actual del equipo (opcional)</summary>
+<textarea id="cur" rows="10" placeholder="Pega aquí la salida de 'show' o el backup .conf"></textarea>
+<button type="button" id="parse">Analizar configuración</button>
+</details>
+<div id="ed"></div>
+<details><summary>Comandos adicionales (opcional)</summary><textarea id="extra" rows="4" placeholder="Se agregan al final, sin validar ni revertir"></textarea></details>
+</div>
+<section>
+<div id="pw" class="al"></div>
+<div class="term"><div class="bar"><span>Cambios</span><button type="button" id="pc">Copiar cambios</button></div><pre id="po"></pre></div>
+<div class="term"><div class="bar"><span>Reversa (guardar antes de intervenir)</span><button type="button" id="rc2">Copiar reversa</button></div><pre id="pr"></pre></div>
+</section>
+</main>
+<script>
+(()=>{const $=i=>document.getElementById(i);
+const F={'system global':['hostname'],'system dns':['primary','secondary'],'system interface':['mode','ip','allowaccess','status','alias'],'router static':['dst','gateway','device','distance','status'],'system dhcp server':['status','default-gateway','netmask','dns-service','dns-server1','dns-server2','start-ip','end-ip']};
+let items=[];
+function parse(text){
+ const st=[],all=[];let buf='';
+ for(const raw of text.split(/\r?\n/)){
+  buf+=(buf?'\n':'')+raw;
+  if((buf.replace(/\\./g,'').split('"').length-1)%2)continue; // valor de varias líneas
+  const l=buf.trim();buf='';let m;const top=()=>st[st.length-1];
+  if(m=l.match(/^config (.+)/))st.push({c:m[1]});
+  else if(m=l.match(/^edit (.+)/)){if(top()&&top().e!==undefined)st.pop();st.push({e:m[1],sets:{}});all.push({path:st.slice(),sets:top().sets})}
+  else if(l=='next'){if(top()&&top().e!==undefined)st.pop()}
+  else if(l=='end'){if(top()&&top().e!==undefined)st.pop();st.pop()}
+  else if(m=l.match(/^set (\S+) ([\s\S]+)/)){const t=top();if(!t)continue;
+   if(!t.sets){t.sets={};all.push({path:st.slice(),sets:t.sets})}t.sets[m[1]]=m[2]}
+ }
+ const out=[];
+ for(const x of all){
+  const p=x.path,i=p.findIndex(n=>F[n.c]);if(i<0)continue;
+  const sec=p[i].c,rest=p.slice(i+1),vd=p[0].c=='vdom'&&p[1]?p[1].e:p[0].c=='global'?'global':'';
+  if(rest.length<2){const it={sec,vd,id:rest[0]?rest[0].e:null,old:{...x.sets}};out.push(it)}
+  else if(sec=='system dhcp server'&&rest[1].c=='ip-range'){const d=out.find(o=>o.sec==sec&&o.vd==vd&&o.id==rest[0].e);
+   if(d&&!d.range){d.range=rest[2].e;for(const k of ['start-ip','end-ip'])if(x.sets[k])d.old[k]=x.sets[k]}}
+ }
+ return out;
+}
+const num=s=>{const p=s.split('.');return p.length==4&&p.every(x=>/^\d{1,3}$/.test(x)&&+x<256)?p.reduce((a,x)=>a*256+ +x,0):null};
+function check(k,v){
+ if(!v)return true;
+ if(/^(gateway|default-gateway|netmask|dns-server\d|start-ip|end-ip|primary|secondary)$/.test(k))return num(v)!==null;
+ if(k=='ip'||k=='dst'){const a=v.split(/\s+/);return a.length==2&&a.every(z=>num(z)!==null)}
+ if(k=='status')return/^(enable|disable|up|down)$/.test(v);
+ if(k=='mode')return/^(static|dhcp|pppoe)$/.test(v);
+ return (v.split('"').length-1)%2==0;
+}
+function script(list,back){
+ const out=[];
+ for(const {it,ch} of list){
+  const line=(k,pad)=>{const v=ch[k][back?0:1];return pad+(v?`set ${k} ${v}`:`unset ${k}`)};
+  const q=[`config ${it.sec}`],keys=Object.keys(ch),rg=keys.filter(k=>/^(start|end)-ip$/.test(k));
+  if(it.id!==null)q.push(`    edit ${it.id}`);
+  keys.filter(k=>!rg.includes(k)).forEach(k=>q.push(line(k,'        ')));
+  if(rg.length)q.push('        config ip-range',`            edit ${it.range||1}`,...rg.map(k=>line(k,'                ')),'            next','        end');
+  if(it.id!==null)q.push('    next');
+  q.push('end');
+  if(it.vd=='global')out.push('config global',...q,'end','');
+  else if(it.vd)out.push('config vdom',`edit ${it.vd}`,...q,'end','');
+  else out.push(...q,'');
+ }
+ return out;
+}
+function gen(){
+ const list=[],err=[],warn=[];
+ items.forEach(it=>{const ch={},name=`${it.sec} ${it.id??''}`;
+  for(const [k,el] of Object.entries(it.els)){const a=it.old[k]||'',b=el.value.trim();if(a==b)continue;ch[k]=[a,b];if(!check(k,b))err.push(`${name}: valor inválido en ${k}.`)}
+  if(!Object.keys(ch).length)return;
+  list.push({it,ch});
+  if(it.sec=='system interface'&&(ch.ip||ch.mode||ch.status||ch.allowaccess))warn.push(`${it.id}: este cambio puede cortar tu acceso remoto. Si tiene DHCP, revisa también su rango.`);
+  if(it.sec=='router static')warn.push(`Ruta ${it.id}: puede dejar al equipo sin conectividad.`);
+  if(it.sec=='system dhcp server'){const val=k=>num(it.els[k].value.trim()),g=val('default-gateway'),m=val('netmask');
+   if(g!==null&&m!==null){const z=2**32-m,n=g-g%z;for(const k of ['start-ip','end-ip']){const x=val(k);if(x!==null&&(x<=n||x>=n+z-1))err.push(`${name}: ${k} fuera de la subred.`)}}}
+ });
+ const extra=$('extra').value.trim(),o=script(list,false);
+ if(extra)o.push(extra);
+ $('pw').textContent=[...err,...warn].join('\n');
+ const bad=err.length>0;
+ $('po').textContent=bad?'Corrige los errores.':o.join('\n')||'Sin cambios todavía.';
+ $('pr').textContent=bad||!list.length?'':script(list.slice().reverse(),true).join('\n');
+ $('pc').disabled=bad||!o.length;$('rc2').disabled=bad||!list.length;
+}
+$('parse').onclick=()=>{
+ items=parse($('cur').value);$('ed').replaceChildren();
+ for(const it of items){
+  const fs=document.createElement('fieldset'),lg=document.createElement('legend');
+  lg.textContent=[it.vd&&`[${it.vd}]`,it.sec,it.id,it.old.vlanid&&`(VLAN ${it.old.vlanid})`].filter(Boolean).join(' ');
+  const det=document.createElement('details'),sm=document.createElement('summary');sm.textContent=lg.textContent;fs.append(lg);det.append(sm,fs);
+  it.els={};
+  for(const k of F[it.sec]){const lb=document.createElement('label'),i=document.createElement('input');lb.textContent=k;i.value=it.old[k]||'';i.placeholder='sin definir';lb.append(i);fs.append(lb);it.els[k]=i}
+  $('ed').append(det);
+ }
+ if(!items.length)$('ed').textContent='No se encontraron secciones compatibles en el texto pegado.';
+ gen();
+};
+$('cur').oninput=()=>{items=[];$('ed').replaceChildren();gen()};
+$('ed').oninput=$('extra').oninput=gen;
+for(const [b,p] of [['pc','po'],['rc2','pr']])$(b).onclick=()=>{
+ const done=()=>{const t=$(b).textContent;if(t[0]=='✓')return;$(b).textContent='✓ Copiado';setTimeout(()=>$(b).textContent=t,2000)};
+ const alt=()=>{getSelection().selectAllChildren($(p));if(document.execCommand('copy'))done()};
+ navigator.clipboard?navigator.clipboard.writeText($(p).textContent).then(done,alt):alt();
+};
+const tab=prod=>{document.querySelector('main:not(#prod)').hidden=prod;$('prod').hidden=!prod;$('badge').hidden=prod;$('t1').className=prod?'':'on';$('t2').className=prod?'on':''};
+$('t1').onclick=()=>tab(false);$('t2').onclick=()=>tab(true);
+gen();})();
+</script>
+<footer>Benjamín L.</footer>
+<script>
+// Nombres por defecto según modelo: [WAN, LAN]. Verificar en el equipo.
+const M={'40F':['wan','lan'],'60F':['wan1','internal'],'80F':['wan1','internal'],'100F':['wan1','lan'],'120G / 121G':['port1','lan'],'200F':['wan1','lan'],'50G / 51G':['wan','lan'],'90G / 91G':['wan1','lan'],'200G / 201G':['wan1','lan']};
+const $=i=>document.getElementById(i), v=i=>$(i).value.trim();
+for(const m in M)$('model').add(new Option('FortiGate '+m,m));
+const num=s=>{const p=s.split('.');return p.length==4&&p.every(x=>/^\d{1,3}$/.test(x)&&+x<256)?p.reduce((a,x)=>a*256+ +x,0):null};
+const str=n=>[24,16,8,0].map(b=>Math.floor(n/2**b)%256).join('.');
+const mask=c=>str(2**32-2**(32-c));
+const net=(ip,c)=>{const z=2**(32-c),n=ip-ip%z;return{n,first:n+1,last:n+z-2,b:n+z-1}};
+for(const id of ['wmask','lmask'])for(let c=30;c>=22;c--)$(id).add(new Option(`/${c}  ${mask(c)}`,c));
+$('lmask').value=29;
+for(let c=32;c>=24;c--)$('omask').add(new Option(`/${c}  ${mask(c)}`,c));
+function ports(){[$('wp').value,$('lp').value]=M[v('model')]}
+function gen(){
+ const wm=v('wm');
+ const dhcp=v('dh')=='on';
+ // Con VLAN o rutas agregadas, LAN y WAN dejan de ser obligatorias
+ const solo=['vl','rl'].some(id=>[...$(id).querySelectorAll('input')].some(e=>e.value.trim()));
+ const hasL=!!v('lip')||!solo, hasW=wm!='static'||!!v('wip')||!solo, parcial=!hasL||!hasW;
+ for(const [c,show] of [['s',wm=='static'],['p',wm=='pppoe'],['d',dhcp],['l',$('lo').checked]])
+  document.querySelectorAll('label.'+c).forEach(e=>e.hidden=!show);
+ const err=[],o=[];
+ const host=(s,n,nombre)=>{const x=num(s);if(x===null)err.push(nombre+': IP inválida.');else if(x<n.first||x>n.last)err.push(`${nombre}: ${s} no es un host válido (${str(n.first)} a ${str(n.last)}).`);return x};
+ const safe=(s,nombre)=>{if(/["\\\n]/.test(s))err.push(nombre+': no uses comillas ni barra invertida.');return s};
+ const wp=safe(v('wp'),'Puerto WAN'),lp=safe(v('lp'),'Interfaz LAN'),vlan=v('vlan');
+ const name=v('host').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^\w.-]/g,'');
+ if(!wp||!lp)err.push('Indica los puertos WAN y LAN.');
+ if(vlan&&!(/^\d+$/.test(vlan)&&+vlan>=1&&+vlan<=4094))err.push('VLAN ID debe estar entre 1 y 4094.');
+ const wan=vlan?'WAN-INTERNET':wp, lan=lp;
+ const wc=+v('wmask'),lc=+v('lmask');
+ let gw='';
+ if(wm=='static'&&hasW){
+  const ip=num(v('wip'));
+  if(ip===null)err.push('IP WAN inválida.');
+  else{const n=net(ip,wc);host(v('wip'),n,'IP WAN');
+   gw=v('gw')||str(ip==n.first?n.first+1:n.first);
+   if(host(gw,n,'Gateway')===ip)err.push('El gateway no puede ser igual a la IP WAN.');}
+ }
+ const lip=num(v('lip'));let ln,ds,de;
+ if(!hasL){}
+ else if(lip===null)err.push('IP LAN inválida.');
+ else{ln=net(lip,lc);host(v('lip'),ln,'IP LAN');}
+ if(dhcp&&ln){
+  // automático: el bloque libre más grande a un lado del gateway
+  const up=ln.last-lip>=lip-ln.first;
+  ds=v('ds')||str(up?lip+1:ln.first);de=v('de')||str(up?ln.last:lip-1);
+  const a=host(ds,ln,'Inicio del rango'),b=host(de,ln,'Fin del rango');
+  if(a>b)err.push('El inicio del rango es mayor que el fin.');
+  if(a<=lip&&lip<=b)err.push('El rango incluye la IP del gateway.');
+  ['d1','d2','d3','d4'].forEach((d,i)=>{if(v(d)&&num(v(d))===null)err.push(`DNS ${i+1} inválido.`)});
+ }
+ const lo=$('lo').checked&&!!v('oip'),oc=+v('omask');
+ if(lo){const x=num(v('oip'));
+  if(x===null)err.push('IP Loopback inválida.');
+  else{const n=net(x,oc);
+   if(oc<31)host(v('oip'),n,'IP Loopback');
+   if(ln&&n.n<=ln.b&&ln.n<=n.b)err.push('La Loopback se superpone con la subred LAN.');}}
+ const vds=$('vd').checked?v('vdn').split(',').map(z=>z.trim()).filter(Boolean):[],B={root:{d:[],r:[]}};
+ vds.forEach(n=>{if(!/^[\w-]{1,11}$/.test(n)||B[n])err.push('VDOM: nombre inválido o repetido (máx. 11, sin espacios): '+n);else B[n]={d:[],r:[]}});
+ const vdom=(g,t)=>{const n=g('vd')||'root';if(B[n])return n;err.push(`${t}: el VDOM ${n} no está creado.`);return'root'};
+ const xi=[],seen=new Set(),names=new Set([wp,wan,lp,'LOOPBACK']),nets=[];
+ if(ln)nets.push(ln);
+ if(lo&&num(v('oip'))!==null)nets.push(net(num(v('oip')),oc));
+ if(wm=='static'&&num(v('wip'))!==null)nets.push(net(num(v('wip')),wc));
+ if(vlan)seen.add(wp+':'+ +vlan);
+ $('vl').querySelectorAll('fieldset').forEach((fs,i)=>{
+  if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
+  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`VLAN adicional ${i+1}`;
+  const nm=safe(g('n'),t)||'VLAN'+g('id'),id=g('id'),port=safe(g('port'),t)||lp,c=+g('m'),x=num(g('ip'));
+  if(!nm||names.has(nm))err.push(t+': indica un nombre que no esté repetido.');names.add(nm);
+  if(!/^\d+$/.test(id)||+id<1||+id>4094)err.push(t+': VLAN ID entre 1 y 4094.');
+  else{if(seen.has(port+':'+ +id))err.push(t+': VLAN ID repetido en el mismo puerto.');seen.add(port+':'+ +id);}
+  if(!g('ip')){xi.push(`    edit "${nm}"`,`        set vdom "${vdom(g,t)}"`,`        set interface "${port}"`,`        set vlanid ${id}`,'    next');return}
+  if(x===null){err.push(t+': IP inválida.');return}
+  const n=net(x,c);host(g('ip'),n,t);
+  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
+  const vd=vdom(g,t),xd=B[vd].d;
+  xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`,`        set interface "${port}"`,`        set vlanid ${id}`,`        set ip ${g('ip')} ${mask(c)}`,`        set allowaccess ping`,'        set role lan','    next');
+  if(g('dh')=='on'){
+   const up=n.last-x>=x-n.first;
+   xd.push('    edit 0',`        set interface "${nm}"`,`        set default-gateway ${g('ip')}`,`        set netmask ${mask(c)}`,'        set dns-service '+(['d1','d2','d3','d4'].some(v)?'specify':'default'));
+   ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)err.push(`DNS ${j+1} inválido.`);xd.push(`        set dns-server${j+1} ${v(d)}`)});
+   xd.push('        config ip-range','            edit 1',`                set start-ip ${str(up?x+1:n.first)}`,`                set end-ip ${str(up?n.last:x-1)}`,'            next','        end','    next');
+  }
+ });
+ $('hl').querySelectorAll('fieldset').forEach((fs,i)=>{
+  if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
+  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`DHCP adicional ${i+1}`;
+  const nm=safe(g('n'),t),c=+g('m'),x=num(g('ip'));
+  if(!nm||names.has(nm))err.push(t+': indica una interfaz que no esté usada en WAN, LAN o VLAN.');names.add(nm);
+  if(x===null){err.push(t+': IP inválida.');return}
+  const n=net(x,c);host(g('ip'),n,t);
+  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
+  const up=n.last-x>=x-n.first,a=g('a')||str(up?x+1:n.first),b=g('b')||str(up?n.last:x-1),p=host(a,n,t+' inicio'),q=host(b,n,t+' fin');
+  if(p>q||(p<=x&&x<=q))err.push(t+': rango inválido o incluye el gateway.');
+  const vd=vdom(g,t),xd=B[vd].d;
+  xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`,'        set mode static',`        set ip ${g('ip')} ${mask(c)}`,'        set allowaccess ping','    next');
+  xd.push('    edit 0',`        set interface "${nm}"`,`        set default-gateway ${g('ip')}`,`        set netmask ${mask(c)}`,'        set dns-service '+(['d1','d2','d3','d4'].some(v)?'specify':'default'));
+  ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)err.push(`DNS ${j+1} inválido.`);xd.push(`        set dns-server${j+1} ${v(d)}`)});
+  xd.push('        config ip-range','            edit 1',`                set start-ip ${a}`,`                set end-ip ${b}`,'            next','        end','    next');
+ });
+ $('al').querySelectorAll('fieldset').forEach((fs,i)=>{
+  if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
+  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`WAN adicional ${i+1}`;
+  const port=safe(g('port'),t),id=g('id'),nm=id?safe(g('n'),t)||'WAN'+id:port,mo=g('mo'),di=g('di'),vd=vdom(g,t);
+  if(!port||!nm||names.has(nm))err.push(t+': indica puerto (y nombre si lleva VLAN) sin repetir.');names.add(nm);
+  if(id&&(!/^\d+$/.test(id)||+id<1||+id>4094||seen.has(port+':'+ +id)))err.push(t+': VLAN ID inválido o repetido.');else if(id)seen.add(port+':'+ +id);
+  if(!/^\d+$/.test(di)||+di<1||+di>255)err.push(t+': distancia entre 1 y 255.');
+  xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`);
+  if(id)xi.push(`        set interface "${port}"`,`        set vlanid ${id}`);
+  if(mo=='dhcp')xi.push('        set mode dhcp','        set defaultgw enable',`        set distance ${di}`);
+  else{const c=+g('m'),x=num(g('ip'));
+   if(x===null){err.push(t+': IP inválida.');return}
+   const n=net(x,c);host(g('ip'),n,t);
+   if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
+   const nh=g('gw')||str(x==n.first?n.first+1:n.first);
+   if(host(nh,n,t+' gateway')===x)err.push(t+': gateway igual a la IP.');
+   xi.push('        set mode static',`        set ip ${g('ip')} ${mask(c)}`);
+   B[vd].r.push('    edit 0',`        set gateway ${nh}`,`        set device "${nm}"`,`        set distance ${di}`,'    next');
+  }
+  xi.push(`        set allowaccess ${$('mw').checked?'ping https ssh':'ping'}`,'        set role wan','    next');
+ });
+ $('rl').querySelectorAll('fieldset').forEach((fs,i)=>{
+  if(![...fs.querySelectorAll('input')].some(e=>e.value.trim()))return;
+  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`Ruta ${i+1}`,vd=vdom(g,t);
+  const [ip='',m='']=g('dst').split(/[\s\/]+/),x=num(ip),c=/^\d{1,2}$/.test(m)?+m:[...Array(33).keys()].find(n=>mask(n)==m);
+  if(x===null||c===undefined||c>32||g('dst').split(/[\s\/]+/).length!=2){err.push(t+': destino inválido (ej. 10.12.20.0/24).');return}
+  if(num(g('gw'))===null)err.push(t+': gateway inválido.');
+  const dev=safe(g('dev'),t)||lp,di=g('di');
+  if(di&&!(/^\d+$/.test(di)&&+di>=1&&+di<=255))err.push(t+': distancia entre 1 y 255.');
+  B[vd].r.push('    edit 0',`        set dst ${str(net(x,c).n)} ${mask(c)}`,`        set gateway ${g('gw')}`,`        set device "${dev}"`,...(di?[`        set distance ${di}`]:[]),'    next');
+ });
+ const xb=[];
+ if($('bgp').checked&&(v('as')||v('nb'))){
+  const asn=a=>/^\d+$/.test(a)&&+a>0&&+a<4294967295,lines=id=>v(id).split('\n').map(l=>l.trim()).filter(Boolean);
+  const src=$('bs').checked,pre=[];
+  if(!asn(v('as')))err.push('BGP: AS local inválido.');
+  if(v('rid')&&num(v('rid'))===null)err.push('BGP: Router ID inválido.');
+  if((src||$('bo').checked)&&!lo)err.push('BGP: activa la Loopback o desmarca sus opciones BGP.');
+  if(!lines('nb').length)err.push('BGP: agrega al menos un vecino.');
+  xb.push('config router bgp',`    set as ${v('as')}`,...(v('rid')?[`    set router-id ${v('rid')}`]:[]),'    config neighbor');
+  lines('nb').forEach(l=>{const [ip='',ra='',...pw]=l.split(',').map(z=>z.trim()),key=pw.join(',');
+   if(num(ip)===null||!asn(ra))err.push('BGP: vecino mal escrito: '+ip);
+   safe(key,'BGP clave');
+   xb.push(`        edit "${ip}"`,`            set remote-as ${ra}`,'            set soft-reconfiguration enable');
+   if(key)xb.push(`            set password "${key}"`);
+   if(src){xb.push('            set update-source "LOOPBACK"');if(ra!==v('as'))xb.push('            set ebgp-enforce-multihop enable')}
+   xb.push('        next');});
+  xb.push('    end');
+  if($('bl').checked&&ln)pre.push([ln.n,lc]);
+  if($('bo').checked&&lo&&num(v('oip'))!==null)pre.push([net(num(v('oip')),oc).n,oc]);
+  lines('nw').forEach(l=>{const [ip,c]=l.split('/'),x=num(ip||'');
+   if(x===null||!/^\d+$/.test(c)||+c>32)err.push('BGP: red mal escrita: '+l);else pre.push([net(x,+c).n,+c])});
+  if(pre.length){xb.push('    config network');pre.forEach(([n,c],j)=>xb.push(`        edit ${j+1}`,`            set prefix ${str(n)} ${mask(c)}`,'        next'));xb.push('    end')}
+  for(const [id,p] of [['rc','connected'],['rs','static']])if($(id).checked)xb.push(`    config redistribute "${p}"`,'        set status enable','    end');
+  xb.push('end','');
+ }
+ if(wm=='pppoe'){if(!v('pu')||!v('pp'))err.push('Completa usuario y clave PPPoE.');safe(v('pu'),'Usuario');safe(v('pp'),'Clave')}
+
+ const mgmt='ping https ssh snmp fgfm radius-acct'+($('ins').checked?' http telnet':'');
+ const acc='ping'+($('mw').checked?' https ssh':'');
+ const addr=()=>{
+  if(wm=='static')return[`        set mode static`,`        set ip ${v('wip')} ${mask(wc)}`];
+  if(wm=='dhcp')return['        set mode dhcp','        set defaultgw enable'];
+  return['        set mode pppoe',`        set username "${v('pu')}"`,`        set password "${v('pp')}"`,'        set defaultgw enable'];
+ };
+ const G=name?['config system global',`    set hostname "${name}"`,'end','']:[];
+ G.push('config system interface');
+ if(hasL){G.push(`    edit "${lan}"`);
+ G.push('        set mode static');
+ G.push(`        set ip ${v('lip')} ${mask(lc)}`,`        set allowaccess ${mgmt}`,'        set role lan','    next');}
+ if(lo)G.push('    edit "LOOPBACK"','        set vdom "root"','        set type loopback',`        set ip ${v('oip')} ${mask(oc)}`,`        set allowaccess ${mgmt}`,'    next');
+if(hasW){
+ if(vlan){
+  G.push(`    edit "${wp}"`,'        set mode static','        set ip 0.0.0.0 0.0.0.0','    next',
+   `    edit "${wan}"`,'        set vdom "root"',`        set interface "${wp}"`,`        set vlanid ${vlan}`);
+ }else G.push(`    edit "${wp}"`);
+ G.push(...addr(),`        set allowaccess ${acc}`,'        set role wan','    next');
+}
+ G.push(...xi,'end','');
+ if(G[G.length-3]=='config system interface')G.splice(-3);
+
+ if(wm=='static'&&hasW&&(!xb.length||$('sr').checked))B.root.r.unshift('    edit 1',`        set gateway ${gw}`,`        set device "${wan}"`,'    next');
+ const main=[];
+ if(dhcp&&ln){
+  main.push('    edit 1',`        set interface "${lan}"`,`        set default-gateway ${v('lip')}`,`        set netmask ${mask(lc)}`,'        set dns-service '+(['d1','d2','d3','d4'].some(v)?'specify':'default'));
+  ['d1','d2','d3','d4'].filter(v).forEach((d,i)=>main.push(`        set dns-server${i+1} ${v(d)}`));
+  main.push('        config ip-range','            edit 1',`                set start-ip ${ds}`,`                set end-ip ${de}`,'            next','        end','    next');
+ }
+ const body=n=>{const q=[],root=n=='root',d=root?[...main,...B[n].d]:B[n].d;
+  if(root&&!parcial&&$('pol').checked)q.push('config firewall policy','    delete 1','    delete 2','end','');
+  if(B[n].r.length)q.push('config router static',...B[n].r,'end','');
+  if(root)q.push(...xb);
+  if(d.length)q.push('config system dhcp server',...d,'end','');
+  if(!parcial&&$('pol').checked){
+   q.push('config firewall policy',`    edit ${root?1:0}`,'        set name "ANY-ANY"','        set srcintf "any"','        set dstintf "any"','        set action accept','        set srcaddr "all"','        set dstaddr "all"','        set schedule "always"','        set service "ALL"','        set logtraffic all');
+   if($('nat').checked)q.push('        set nat enable');
+   q.push('    next','end','');
+  }
+  return q;
+ };
+ // Se borra el DHCP de fábrica antes de cambiar la IP LAN
+ const del=hasL?['config system dhcp server','    delete 1','end','']:[];
+ if(vds.length){
+  o.push('config vdom',...vds.flatMap(n=>[`    edit ${n}`,'    next']),'end','');
+  if(del.length)o.push('config vdom','edit root',...del,'end','');
+  o.push('config global',...G,'end','');
+  for(const n in B)o.push('config vdom',`edit ${n}`,...body(n),'end','');
+ }else o.push(...del,...G,...body('root'));
+ const bad=err.length>0;
+ $('msg').textContent=err.join('\n');
+ $('step').textContent=!bad&&vds.length?'PASO 1 (ejecutar aparte, confirmar con y, y volver a iniciar sesión):\nconfig system global\n    set vdom-mode multi-vdom\nend\n\nPASO 2: pegar la configuración de abajo.':'';
+ $('info').textContent=bad?'':!vlan?'Aviso: la WAN se configura sin VLAN.':'';
+ if(!bad&&parcial)$('info').textContent='Configuración parcial: no se borran ni crean políticas.';
+ if(!bad&&!dhcp&&ln)$('info').textContent+=`\nDatos para configurar los equipos del cliente:\nGateway ${v('lip')} | Máscara ${mask(lc)}\nSubred utilizable ${str(ln.first)} a ${str(ln.last)} (sin el gateway)\nDNS ${['d1','d2','d3','d4'].map(v).filter(Boolean).join(', ')}`;
+ $('out').textContent=bad?'Corrige los datos marcados arriba para generar la configuración.':o.join('\n');
+ $('cp').disabled=$('dl').disabled=bad;
+}
+$('add').onclick=()=>{
+ const e=$('tv').content.cloneNode(true),fs=e.querySelector('fieldset'),m=e.querySelector('[data-k=m]');
+ for(let c=30;c>=22;c--)m.add(new Option(`/${c}  ${mask(c)}`,c));
+ m.value=24;
+ fs.querySelector('button').onclick=()=>{fs.remove();gen()};
+ $('vl').append(e);gen();
+};
+$('addh').onclick=()=>{
+ const e=$('th').content.cloneNode(true),fs=e.querySelector('fieldset'),m=e.querySelector('[data-k=m]');
+ for(let c=30;c>=22;c--)m.add(new Option(`/${c}  ${mask(c)}`,c));
+ m.value=24;
+ fs.querySelector('button').onclick=()=>{fs.remove();gen()};
+ $('hl').append(e);gen();
+};
+$('addw').onclick=()=>{
+ const e=$('tw').content.cloneNode(true),fs=e.querySelector('fieldset'),m=e.querySelector('[data-k=m]');
+ for(let c=30;c>=22;c--)m.add(new Option(`/${c}  ${mask(c)}`,c));
+ fs.querySelector('button').onclick=()=>{fs.remove();gen()};
+ $('al').append(e);gen();
+};
+$('addr').onclick=()=>{
+ const e=$('tr').content.cloneNode(true),fs=e.querySelector('fieldset');
+ fs.querySelector('button').onclick=()=>{fs.remove();gen()};
+ $('rl').append(e);gen();
+};
+$('model').onchange=()=>{ports();gen()};
+$('f').oninput=gen;
+$('cp').onclick=()=>{
+ const ok=()=>$('msg').textContent='Configuración copiada.';
+ const alt=()=>{getSelection().selectAllChildren($('out'));document.execCommand('copy')?ok():$('msg').textContent='Selecciona el texto y usa Ctrl+C.'};
+ navigator.clipboard?navigator.clipboard.writeText($('out').textContent).then(ok,alt):alt();
+};
+$('dl').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([$('out').textContent],{type:'text/plain'}));
+ a.download=`FortiGate_${v('model').split(' ')[0]}_${v('host').replace(/\W+/g,'-')}.txt`;a.click();
+};
+ports();gen();
+</script>
+<script>
+// Solo interfaz: no modifica la lógica del generador
+(()=>{const $=i=>document.getElementById(i),R=document.documentElement;
+try{const t=localStorage.getItem('tema');if(t)R.dataset.theme=t}catch(e){}
+$('theme').onclick=()=>{const d=R.dataset.theme?R.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;R.dataset.theme=d?'light':'dark';try{localStorage.setItem('tema',R.dataset.theme)}catch(e){}};
+let timer;
+const sync=()=>{const bad=$('cp').disabled,ok=$('msg').textContent=='Configuración copiada.';
+ $('badge').textContent=bad?'Revisar errores':'Listo para copiar';$('badge').className=bad?'bad':'';
+ $('msg').className=ok?'good':'';
+ clearTimeout(timer);$('cp').textContent=ok?'✓ Copiado':'Copiar configuración';$('cp').classList.toggle('done',ok);
+ if(ok)timer=setTimeout(()=>{$('cp').textContent='Copiar configuración';$('cp').classList.remove('done');$('msg').textContent=''},2500)};
+const mo=new MutationObserver(sync);
+mo.observe($('msg'),{childList:true});mo.observe($('out'),{childList:true});mo.observe($('cp'),{attributes:true,attributeFilter:['disabled']});
+sync();})();
+</script>
+<script>
+// Cisco (IOS XE) y Huawei (VRP): reutilizan el formulario y las validaciones
+const FM={...M}, VM={
+ fortinet:FM,
+ cisco:{'ISR 1100 (C1111 / C1121)':['GigabitEthernet0/0/0','Vlan1'],'ISR 921':['GigabitEthernet4','Vlan1'],'ISR 4321 / 4331':['GigabitEthernet0/0/0','GigabitEthernet0/0/1'],'Catalyst 8200L':['GigabitEthernet0/0/0','GigabitEthernet0/0/1']},
+ huawei:{'AR161 / AR169':['GigabitEthernet0/0/4','Vlanif1'],'AR651':['GigabitEthernet0/0/8','Vlanif1'],'AR6120 / AR6140':['GigabitEthernet0/0/0','GigabitEthernet0/0/1']}};
+let vendor='fortinet';
+function otros(){
+ const C=vendor=='cisco', o=[], routes=[], nat=$('nat').checked, lans=[];
+ const g=(fs,k)=>fs.querySelector(`[data-k=${k}]`).value.trim(), rows=id=>[...$(id).querySelectorAll('fieldset')].filter(f=>[...f.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()));
+ const lip=v('lip'), lp=v('lp'), wp=v('wp'), lc=+v('lmask'), wm=v('wm'), vlan=v('vlan'), dns=['d1','d2','d3','d4'].map(v).filter(Boolean);
+ const nm=s=>s.replace(/\s+/g,'_'), sep=()=>o.push(C?'!':'#'), host=v('host').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^\w.-]/g,'');
+ const wild=c=>str(2**(32-c)-1), up=C?' no shutdown':' undo shutdown';
+ const route=(n,m,gw,d)=>routes.push(C?`ip route ${n} ${m} ${gw}${d?' '+d:''}`:`ip route-static ${n} ${m} ${gw}${d?' preference '+d:''}`);
+ const gwOf=(ip,c,gw)=>{const x=num(ip),n=net(x,c);return gw||str(x==n.first?n.first+1:n.first)};
+ const sub=(port,id)=>{o.push(`interface ${port}`,up);sep();o.push(`interface ${port}.${id}`,...(C?[` encapsulation dot1Q ${id}`]:[` dot1q termination vid ${id}`,' arp broadcast enable']))};
+ const pools=[];
+ const pool=(name,ifn,ip,c,a,b)=>{const n=net(num(ip),c);a=a||str(n.last-num(ip)>=num(ip)-n.first?num(ip)+1:n.first);b=b||str(n.last-num(ip)>=num(ip)-n.first?n.last:num(ip)-1);
+  const ex=[];if(num(a)>n.first)ex.push([str(n.first),str(num(a)-1)]);if(num(b)<n.last)ex.push([str(num(b)+1),str(n.last)]);
+  if(C){ex.forEach(e=>pools.push(`ip dhcp excluded-address ${e[0]} ${e[1]}`));pools.push(`ip dhcp pool ${nm(name)}`,` network ${str(n.n)} ${mask(c)}`,` default-router ${ip}`,...(dns.length?[` dns-server ${dns.join(' ')}`]:[]),'!')}
+  else{pools.push(`interface ${ifn}`,' dhcp select interface');ex.forEach(e=>{const s=e[0]==ip?str(num(ip)+1):e[0],f=e[1]==ip?str(num(ip)-1):e[1];if(num(s)<=num(f))pools.push(` dhcp server excluded-ip-address ${s} ${f}`)});if(dns.length)pools.push(` dhcp server dns-list ${dns.join(' ')}`);pools.push('#')}};
+ o.push(C?'configure terminal':'system-view');
+ if(host)o.push(C?`hostname ${host}`:`sysname ${host}`);
+ sep();
+ if(!C&&[$('dh').value=='on'&&lip,rows('vl').length,rows('hl').length].some(Boolean))o.push('dhcp enable','#');
+ // LAN
+ if(lip){
+  if(/^vlan/i.test(lp)){const id=lp.replace(/\D/g,'')||1;if(id!=1)o.push(C?`vlan ${id}`:`vlan batch ${id}`)}
+  o.push(`interface ${lp}`,` ip address ${lip} ${mask(lc)}`,...(nat&&C?[' ip nat inside']:[]),up);sep();lans.push([net(num(lip),lc).n,lc]);
+  if(v('dh')=='on')pool('LAN',lp,lip,lc,v('ds'),v('de'));
+ }
+ const lo=$('lo').checked&&v('oip'), LO=C?'Loopback0':'LoopBack0';
+ if(lo){o.push(`interface ${LO}`,` ip address ${lo} ${mask(+v('omask'))}`);sep()}
+ // WAN principal
+ let wan=wp;const outs=[];
+ if(wm!='static'||v('wip')){
+  if(vlan){sub(wp,vlan);wan=`${wp}.${vlan}`}else o.push(`interface ${wp}`);
+  if(wm=='static'){o.push(` ip address ${v('wip')} ${mask(+v('wmask'))}`);route('0.0.0.0','0.0.0.0',gwOf(v('wip'),+v('wmask'),v('gw')))}
+  else if(wm=='dhcp')o.push(C?' ip address dhcp':' ip address dhcp-alloc');
+  else{
+   o.push(C?' pppoe-client dial-pool-number 1':' pppoe-client dial-bundle-number 1',up);sep();
+   const u=v('pu'),p=v('pp');
+   if(!C)o.push('dialer-rule',' dialer-rule 1 ip permit','#');
+   o.push('interface Dialer1',...(C?[' ip address negotiated',' ip mtu 1492',' encapsulation ppp',' dialer pool 1',` ppp chap hostname ${u}`,` ppp chap password ${p}`,` ppp pap sent-username ${u} password ${p}`]
+    :[' link-protocol ppp',' ip address ppp-negotiate',' mtu 1492',` ppp chap user ${u}`,` ppp chap password cipher ${p}`,` ppp pap local-user ${u} password cipher ${p}`,` dialer user ${u}`,' dialer bundle 1',' dialer-group 1']));
+   wan='Dialer1';routes.push(C?'ip route 0.0.0.0 0.0.0.0 Dialer1':'ip route-static 0.0.0.0 0 Dialer1');
+  }
+  if(wm!='pppoe')o.push(up);
+  outs.push(wan);sep();
+ }
+ // VLANs adicionales
+ rows('vl').forEach(f=>{const id=g(f,'id'),port=g(f,'port')||lp,ip=g(f,'ip'),c=+g(f,'m'),name=g(f,'n')||'VLAN'+id,svi=/^vlan/i.test(port);
+  const ifn=svi?(C?'Vlan':'Vlanif')+id:`${port}.${id}`;
+  if(svi){o.push(C?`vlan ${id}`:`vlan batch ${id}`);sep();o.push(`interface ${ifn}`)}else sub(port,id);
+  o.push(` description ${name}`);
+  if(ip){o.push(` ip address ${ip} ${mask(c)}`);if(nat&&C)o.push(' ip nat inside');lans.push([net(num(ip),c).n,c]);if(g(f,'dh')=='on')pool(name,ifn,ip,c)}
+  o.push(up);sep()});
+ rows('hl').forEach(f=>{const ifn=g(f,'n'),ip=g(f,'ip'),c=+g(f,'m');o.push(`interface ${ifn}`,` ip address ${ip} ${mask(c)}`,up);sep();pool(ifn,ifn,ip,c,g(f,'a'),g(f,'b'))});
+ rows('al').forEach(f=>{const port=g(f,'port'),id=g(f,'id'),d=+g(f,'di'),dist=C?d:(d>10?50+d:'');let ifn=port;
+  if(id){sub(port,id);ifn=`${port}.${id}`}else o.push(`interface ${port}`);
+  if(g(f,'mo')=='dhcp')o.push(C?' ip address dhcp':' ip address dhcp-alloc');
+  else{const ip=g(f,'ip'),c=+g(f,'m');o.push(` ip address ${ip} ${mask(c)}`);route('0.0.0.0','0.0.0.0',gwOf(ip,c,g(f,'gw')),dist)}
+  o.push(up);sep();outs.push(ifn)});
+ o.push(...pools);
+ rows('rl').forEach(f=>{const [ip,m]=g(f,'dst').split(/[\s\/]+/),c=m.includes('.')?[...Array(33).keys()].find(n=>mask(n)==m):+m;route(str(net(num(ip),c).n),mask(c),g(f,'gw'),g(f,'di'))});
+ if(nat&&lans.length&&outs.length){
+  if(C){o.push('ip access-list standard NAT-LAN',...lans.map(([n,c])=>` permit ${str(n)} ${wild(c)}`),'!');outs.forEach(w=>o.push(`interface ${w}`,' ip nat outside','!'));
+   o.push(`ip nat inside source list NAT-LAN interface ${outs[0]} overload`,'!')}
+  else{o.push('acl number 2000',...lans.map(([n,c],i)=>` rule ${5*(i+1)} permit source ${str(n)} ${wild(c)}`),'#');outs.forEach(w=>o.push(`interface ${w}`,' nat outbound 2000','#'))}
+ }
+ const bgp=$('bgp').checked&&v('as')&&v('nb');
+ if(routes.length&&!(bgp&&!$('sr').checked))o.push(...routes);
+ else o.push(...routes.filter(r=>!/ 0\.0\.0\.0 /.test(r)));
+ if(bgp){sep();
+  const nb=v('nb').split('\n').filter(l=>l.trim()).map(l=>{const [ip,as,...p]=l.split(',').map(z=>z.trim());return{ip,as,p:p.join(',')}}),src=$('bs').checked;
+  const nets=$('bl').checked&&lip?[[net(num(lip),lc).n,lc]]:[];
+  if($('bo').checked&&lo)nets.push([num(lo),+v('omask')]);
+  v('nw').split('\n').filter(l=>l.trim()).forEach(l=>{const [ip,c]=l.trim().split('/');nets.push([net(num(ip),+c).n,+c])});
+  o.push(C?`router bgp ${v('as')}`:`bgp ${v('as')}`);
+  if(v('rid'))o.push(C?` bgp router-id ${v('rid')}`:` router-id ${v('rid')}`);
+  nb.forEach(n=>{const k=C?` neighbor ${n.ip}`:` peer ${n.ip}`;o.push(`${k} ${C?'remote-as':'as-number'} ${n.as}`);if(n.p)o.push(`${k} password ${C?'':'cipher '}${n.p}`);if(src){o.push(`${k} ${C?'update-source':'connect-interface'} ${LO}`);if(n.as!=v('as'))o.push(`${k} ${C?'ebgp-multihop':'ebgp-max-hop'} 2`)}});
+  if(!C){o.push(' ipv4-family unicast');nb.forEach(n=>o.push(`  peer ${n.ip} enable`))}
+  const pad=C?' ':'  ';
+  nets.forEach(([n,c])=>o.push(`${pad}network ${str(n)}${C?' mask':''} ${mask(c)}`));
+  if($('rc').checked)o.push(pad+(C?'redistribute connected':'import-route direct'));
+  if($('rs').checked)o.push(pad+(C?'redistribute static':'import-route static'));
+ }
+ o.push(C?'end':'return');
+ return o.join('\n');
+}
+const base=gen;
+gen=function(){base();if(vendor=='fortinet')return;
+ if(!$('cp').disabled)$('out').textContent=otros();
+ if($('info').textContent.startsWith('Configuración parcial'))$('info').textContent='';
+ $('step').textContent='';};
+$('f').oninput=gen;
+function marca(x){
+ vendor=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);
+ $('model').replaceChildren(...Object.keys(M).map(m=>new Option((x=='fortinet'?'FortiGate ':x=='cisco'?'Cisco ':'Huawei ')+m,m)));
+ const f=x=='fortinet';
+ for(const id of ['mw','ins','pol'])$(id).closest('label').hidden=!f;
+ $('vd').closest('details').hidden=!f;if(!f)$('vd').checked=false;
+ $('pol').closest('fieldset').querySelector('legend').textContent=f?'Acceso y política':'NAT';
+ $('nat').closest('label').lastChild.textContent=f?'NAT en la política (solo si la LAN es privada)':'NAT de salida (solo si la LAN es privada)';
+ $('t2').hidden=!f;if(!f)$('t1').click();
+ document.querySelector('h1').textContent='Generador de configuración '+{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'}[x];
+ document.querySelector('.bar span').textContent={fortinet:'FortiOS CLI',cisco:'Cisco IOS XE CLI',huawei:'Huawei VRP CLI'}[x];
+ document.querySelectorAll('#vendors button').forEach(b=>b.className=b.dataset.v==x?'on':'');
+ ports();gen();
+}
+document.querySelectorAll('#vendors button').forEach(b=>b.onclick=()=>marca(b.dataset.v));
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').textContent],{type:'text/plain'}));a.download=`${vendor}_${v('host').replace(/\W+/g,'-')||'config'}.txt`;a.click()};
+</script>
+</body>
+</html>
