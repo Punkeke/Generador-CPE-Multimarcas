@@ -28,7 +28,7 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 #msg{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--inl);background:var(--in);margin:0 0 14px}#msg.bad{border-color:var(--ac);background:var(--er)}#msg:empty{display:none}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools select{width:auto}.tools i{flex:1}#bp{color:var(--ac)}
 #lienzo{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow:auto;height:min(72vh,820px);touch-action:pan-x pan-y}
-#lienzo svg{display:block;margin:auto}#lienzo [data-n]{cursor:pointer;touch-action:none}#lienzo [data-l]{cursor:pointer}
+#lienzo svg{display:block;margin:auto}#lienzo [data-n]{cursor:grab;touch-action:none}#lienzo [data-l]{cursor:pointer}
 #lienzo g:focus{outline:none}#lienzo [data-n]:focus-visible .caja{stroke:#1769c2;stroke-width:3}
 #lienzo.une [data-n]{cursor:crosshair}
 #menu{position:fixed;z-index:20;display:flex;flex-direction:column;gap:2px;min-width:210px;max-width:min(320px,calc(100vw - 16px));max-height:min(60vh,420px);overflow:auto;padding:6px;background:var(--card);border:1px solid var(--ln);border-radius:10px;box-shadow:0 10px 30px #0005}
@@ -66,7 +66,7 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 <button type="button" id="zm" aria-label="Alejar">−</button><button type="button" id="za">Ajustar</button><button type="button" id="zp" aria-label="Acercar">+</button>
 </div>
 <div id="lienzo"></div>
-<p class="nota">Haz clic en un equipo, una línea o un espacio vacío para ver las opciones. Para mover un equipo, arrástralo con el botón derecho (en pantallas táctiles, con el dedo).</p>
+<p class="nota">Arrastra con el botón izquierdo para mover un equipo. Haz clic derecho en un equipo, una línea o un espacio vacío para ver las opciones. En pantallas táctiles, toca para ver las opciones y arrastra para mover.</p>
 <section class="panel" id="insp" hidden></section>
 <div class="fila" style="margin-bottom:14px"><button type="button" id="png" class="pri">Descargar PNG</button><button type="button" id="svg">Descargar SVG</button><button type="button" id="gj">Guardar proyecto</button><button type="button" id="aj">Abrir proyecto</button><button type="button" id="bp">Borrar proyecto</button><input type="file" id="fj" accept=".json,application/json" hidden></div>
 <div id="tablas"></div>
@@ -424,19 +424,22 @@ const elegir=id=>{
  sel=id;panel();pintar()};
 {const z=$('lienzo');let m=null,gesto=false,cerro=false;const pt=e=>{const s=z.querySelector('svg');return new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse())};
  addEventListener('pointerdown',e=>{cerro=!$('menu').hidden&&!$('menu').contains(e.target);if(cerro)cerrarMenu();gesto=false},true);
- z.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-n]');if(!g||(e.button!=0&&e.button!=2))return;gesto=true;const n=S.nodes.find(x=>x.id==g.dataset.n),p=pt(e);m={n,izq:e.button==0,mueve:e.button==2||e.pointerType=='touch',dx:n.x-p.x,dy:n.y-p.y,cx:e.clientX,cy:e.clientY,inv:z.querySelector('svg').getScreenCTM().inverse(),sl:z.scrollLeft,st:z.scrollTop};});
- addEventListener('pointermove',e=>{if(!m||une!==null)return;if(!m.v){if(Math.hypot(e.clientX-m.cx,e.clientY-m.cy)<4)return;if(!m.mueve){m=null;return}antes();m.v=true;S.links.forEach(l=>{if(l.a==m.n.id||l.b==m.n.id)delete l.gx})}
+ z.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-n]');if(!g||e.button)return;gesto=true;const n=S.nodes.find(x=>x.id==g.dataset.n),p=pt(e);m={n,toque:e.pointerType=='touch',dx:n.x-p.x,dy:n.y-p.y,cx:e.clientX,cy:e.clientY,inv:z.querySelector('svg').getScreenCTM().inverse(),sl:z.scrollLeft,st:z.scrollTop};});
+ addEventListener('pointermove',e=>{if(!m||une!==null)return;if(!m.v){if(Math.hypot(e.clientX-m.cx,e.clientY-m.cy)<4)return;antes();m.v=true;S.links.forEach(l=>{if(l.a==m.n.id||l.b==m.n.id)delete l.gx})}
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inv);m.n.x=Math.round((p.x+m.dx)/4)*4;m.n.y=Math.round((p.y+m.dy)/4)*4;
   if(!m.r)m.r=requestAnimationFrame(()=>{if(m)m.r=0;pintarFijo()})});
  // Mientras se arrastra se conserva el encuadre para que el equipo siga al puntero
  let vb='';const pintarFijo=()=>{const a=z.querySelector('svg');vb=vb||[a.getAttribute('viewBox'),a.getAttribute('width'),a.getAttribute('height')].join('|');const {s}=dibujo(false),[v,w,h]=vb.split('|');s.setAttribute('viewBox',v);s.setAttribute('width',w);s.setAttribute('height',h);s.setAttribute('overflow','visible');z.replaceChildren(s)};
- const fin=e=>{if(!m)return;const x=m;m=null;if(x.r)cancelAnimationFrame(x.r);if(x.v){vb='';sel=x.n.id;panel();pintar()}else if(x.izq){const libre=une===null;elegir(x.n.id);if(libre&&e.type=='pointerup')menuDe(x.n.id,e.clientX,e.clientY)}};
+ const fin=e=>{if(!m)return;const x=m;m=null;if(x.r)cancelAnimationFrame(x.r);if(x.v){vb='';sel=x.n.id;panel();pintar()}else if(e.type=='pointerup'){const libre=une===null;elegir(x.n.id);if(libre&&x.toque)menuDe(x.n.id,e.clientX,e.clientY)}};
  addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
  z.addEventListener('click',e=>{if(gesto)return;const g=e.target.closest('[data-l]'),libre=une===null;
-  if(g){elegir(g.dataset.l);if(libre)menuDe(g.dataset.l,e.clientX,e.clientY);return}
+  if(g){elegir(g.dataset.l);if(libre&&e.pointerType=='touch')menuDe(g.dataset.l,e.clientX,e.clientY);return}
   if(e.target.closest('[data-n]')||!libre)return;
-  const habia=sel||cerro,p=pt(e);if(sel){sel=null;panel();pintar()}if(!habia)menuVacio(p,e.clientX,e.clientY)});
- z.addEventListener('contextmenu',e=>e.preventDefault());
+  const habia=sel||cerro,p=pt(e);if(sel){sel=null;panel();pintar()}if(!habia&&e.pointerType=='touch')menuVacio(p,e.clientX,e.clientY)});
+ // Botón derecho: menú de opciones
+ z.addEventListener('contextmenu',e=>{e.preventDefault();if(m&&m.v)return;m=null;gesto=true;const g=e.target.closest('[data-n],[data-l]'),id=g&&(g.dataset.n||g.dataset.l);
+  if(une!==null){if(id)elegir(id);return}
+  const p=pt(e);if(id){elegir(id);menuDe(id,e.clientX,e.clientY)}else menuVacio(p,e.clientX,e.clientY)});
  z.addEventListener('keydown',e=>{const g=e.target.closest('[data-n]');if(!g)return;const n=S.nodes.find(x=>x.id==g.dataset.n),k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
   if(k){e.preventDefault();antes();n.x+=k[0];n.y+=k[1];S.links.forEach(l=>{if(l.a==n.id||l.b==n.id)delete l.gx});pintar()}
   else if(e.key=='Enter'||e.key==' '){e.preventDefault();const b=g.getBoundingClientRect(),libre=une===null;elegir(n.id);if(libre)menuDe(n.id,b.left+b.width/2,b.top+b.height/2)}else if(e.key=='Delete'){sel=n.id;borrar()}});
