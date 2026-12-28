@@ -53,19 +53,40 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 .al{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--ac);background:var(--er);max-height:22vh;overflow:auto}.al:empty{display:none}
 .term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 Consolas,monospace}
 #prod .term{min-height:180px}
+[aria-invalid=true]{border-color:var(--ac);background:var(--er)}[data-falta]{border-color:#d98e04}
+details:has([aria-invalid=true])>summary{color:var(--ac)}details:has([aria-invalid=true])>summary::after{content:" · revisar"}
+#badge.falta{background:var(--field);border-color:#d98e04}#msg.falta{border-color:#d98e04;background:var(--field)}
+#warn{margin:0;padding:10px 14px;border-radius:8px;border-left:5px solid #d98e04;background:var(--field);white-space:pre-wrap;max-height:22vh;overflow:auto;flex:none}#warn:empty{display:none}
+body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
+.vistas{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px 0;background:#161f2b}
+.vistas button{background:none;border-color:transparent;color:#aab8c8;padding:6px 10px}.vistas .on{background:#222e3d;color:#fff}
+.pane{flex:1;overflow:auto;color:#d5e5f5}.pane pre{overflow:visible}.pane>button{margin:12px 16px 0;background:#222e3d;color:#fff;border-color:#3a4a5e}
+#res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
+#fab{display:none}
+@media(max-width:900px){body{padding-bottom:72px}#fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;padding:12px;background:var(--ac);border-color:var(--ac);color:var(--on);box-shadow:0 4px 16px #0006}}
 </style>
 </head>
-<body>
+<body data-v="fortinet">
 <header><div><h1>Generador de configuración FortiGate</h1><p>ClaroVTR Mercado Empresas · CLI para CPE</p></div><span id="badge" role="status"></span><button type="button" id="theme">Cambiar tema</button></header>
 <nav id="vendors" aria-label="Marca"><button type="button" data-v="fortinet" class="on">Fortinet</button><button type="button" data-v="cisco">Cisco</button><button type="button" data-v="huawei">Huawei</button></nav>
 <nav><button type="button" id="t1" class="on">Equipo nuevo</button><button type="button" id="t2">Equipo en producción</button></nav>
 <main>
-<form id="f" onsubmit="return false">
+<form id="f" onsubmit="return false" autocomplete="off">
+<details><summary>Plantillas</summary>
+<fieldset><legend>Plantillas</legend>
+<label>Plantilla guardada<select id="ts"></select></label>
+<label>Guardar como<input id="tn" maxlength="40" placeholder="ej. Sucursal con BGP"></label>
+<div class="fila"><button type="button" id="tl">Cargar</button><button type="button" id="tg">Guardar</button><button type="button" id="te">Eliminar</button><button type="button" id="tc">Limpiar formulario</button></div>
+<p id="tmsg" role="status">Se guardan solo en este navegador y sin claves.</p>
+</fieldset></details>
 <fieldset><legend>Equipo</legend>
 <label>Modelo<select id="model"></select></label>
 <label>Nombre del equipo / cliente (opcional)<input id="host" maxlength="35" placeholder="ej. CLIENTE-SUCURSAL"></label>
 <label>Puerto WAN<input id="wp"></label>
 <label>Interfaz LAN del equipo<input id="lp"></label>
+<label class="ch sw">Puertos físicos de la LAN<input id="lpp"></label>
+<label class="ch sw">Modo de esos puertos<select id="lpm"><option value="acc">Acceso</option><option value="trk">Troncal</option><option value="ya">Ya están configurados</option></select></label>
 </fieldset>
 <fieldset><legend>WAN</legend>
 <label>Modalidad<select id="wm"><option value="static">Estática (IP fija)</option><option value="dhcp">DHCP cliente</option><option value="pppoe">PPPoE</option></select></label>
@@ -103,7 +124,9 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 <label>IP gateway<input data-k="ip"></label>
 <label>Máscara<select data-k="m"></select></label>
 <label>DHCP server<select data-k="dh"><option value="on">Activado</option><option value="off">Estático</option></select></label>
-<label>VDOM (vacío = root)<input data-k="vd"></label>
+<label class="ch sw">Puertos físicos (separados por coma)<input data-k="pf"></label>
+<label class="ch sw">Modo de esos puertos<select data-k="pm"><option value="acc">Acceso</option><option value="trk">Troncal</option><option value="ya">Ya están configurados</option></select></label>
+<label class="fo">VDOM (vacío = root)<input data-k="vd"></label>
 <button type="button">Quitar</button>
 </fieldset></template>
 <details><summary>DHCP adicionales (opcional)</summary>
@@ -116,7 +139,7 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 <label>Máscara<select data-k="m"></select></label>
 <label>Inicio (vacío = auto)<input data-k="a"></label>
 <label>Fin (vacío = auto)<input data-k="b"></label>
-<label>VDOM (vacío = root)<input data-k="vd"></label>
+<label class="fo">VDOM (vacío = root)<input data-k="vd"></label>
 <button type="button">Quitar</button>
 </fieldset></template>
 <details><summary>WAN adicionales (opcional)</summary>
@@ -132,7 +155,7 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 <label>Máscara<select data-k="m"></select></label>
 <label>Gateway (vacío = auto)<input data-k="gw"></label>
 <label>Distancia (10 = igual a la principal)<input data-k="di" value="20"></label>
-<label>VDOM (vacío = root)<input data-k="vd"></label>
+<label class="fo">VDOM (vacío = root)<input data-k="vd"></label>
 <button type="button">Quitar</button>
 </fieldset></template>
 <details><summary>VDOM (opcional)</summary>
@@ -147,9 +170,9 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 <template id="tr"><fieldset><legend>Ruta estática</legend>
 <label>Red destino<input data-k="dst" placeholder="ej. 10.12.20.0/24"></label>
 <label>Gateway<input data-k="gw" placeholder="ej. 10.240.0.202"></label>
-<label>Interfaz (vacío = LAN)<input data-k="dev"></label>
+<label class="fo">Interfaz (vacío = LAN)<input data-k="dev"></label>
 <label>Distancia (opcional)<input data-k="di"></label>
-<label>VDOM (vacío = root)<input data-k="vd"></label>
+<label class="fo">VDOM (vacío = root)<input data-k="vd"></label>
 <button type="button">Quitar</button>
 </fieldset></template>
 <details><summary>BGP (opcional)</summary>
@@ -171,13 +194,15 @@ nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .o
 <label class="ck"><input type="checkbox" id="ins">Incluir HTTP y Telnet en LAN (inseguro)</label>
 <label class="ck"><input type="checkbox" id="pol" checked>Borrar políticas 1 y 2 y crear ANY-ANY</label>
 <label class="ck"><input type="checkbox" id="nat">NAT en la política (solo si la LAN es privada)</label>
+<label class="ck ch"><input type="checkbox" id="sv" checked>Guardar la configuración en el equipo al final</label>
 </fieldset>
 </form>
 <section>
 <div id="msg" role="status"></div>
 <pre id="step"></pre>
 <div id="info"></div>
-<div class="term"><div class="bar"><span>FortiOS CLI</span><button id="cp">Copiar configuración</button><button id="dl">Descargar .txt</button></div><pre id="out"></pre></div>
+<div id="warn"></div>
+<div class="term"><div class="vistas" id="vistas"><button type="button" data-p="out" class="on">Configuración</button><button type="button" data-p="resw">Resumen</button><button type="button" data-p="verw">Verificación</button></div><div class="bar"><span>FortiOS CLI</span><button id="cp">Copiar configuración</button><button id="dl">Descargar .txt</button></div><pre id="out"></pre><div id="resw" class="pane" hidden><dl id="res"></dl></div><div id="verw" class="pane" hidden><button type="button" id="vc">Copiar verificación</button><pre id="ver"></pre></div></div>
 </section>
 </main>
 <main id="prod" hidden>
@@ -247,7 +272,9 @@ function script(list,back){
  }
  return out;
 }
+const otra=()=>window.prodOtro&&vendor!='fortinet'?window.prodOtro:null;
 function gen(){
+ if(otra())return otra().gen();
  const list=[],err=[],warn=[];
  items.forEach(it=>{const ch={},name=`${it.sec} ${it.id??''}`;
   for(const [k,el] of Object.entries(it.els)){const a=it.old[k]||'',b=el.value.trim();if(a==b)continue;ch[k]=[a,b];if(!check(k,b))err.push(`${name}: valor inválido en ${k}.`)}
@@ -267,6 +294,7 @@ function gen(){
  $('pc').disabled=bad||!o.length;$('rc2').disabled=bad||!list.length;
 }
 $('parse').onclick=()=>{
+ if(otra())return otra().analizar();
  items=parse($('cur').value);$('ed').replaceChildren();
  for(const it of items){
   const fs=document.createElement('fieldset'),lg=document.createElement('legend');
@@ -279,7 +307,7 @@ $('parse').onclick=()=>{
  if(!items.length)$('ed').textContent='No se encontraron secciones compatibles en el texto pegado.';
  gen();
 };
-$('cur').oninput=()=>{items=[];$('ed').replaceChildren();gen()};
+$('cur').oninput=()=>{items=[];if(window.prodOtro)window.prodOtro.vaciar();$('ed').replaceChildren();gen()};
 $('ed').oninput=$('extra').oninput=gen;
 for(const [b,p] of [['pc','po'],['rc2','pr']])$(b).onclick=()=>{
  const done=()=>{const t=$(b).textContent;if(t[0]=='✓')return;$(b).textContent='✓ Copiado';setTimeout(()=>$(b).textContent=t,2000)};
@@ -290,9 +318,11 @@ const tab=prod=>{document.querySelector('main:not(#prod)').hidden=prod;$('prod')
 $('t1').onclick=()=>tab(false);$('t2').onclick=()=>tab(true);
 gen();})();
 </script>
+<button type="button" id="fab">Ver configuración</button>
 <footer>Benjamín L.</footer>
 <script>
 // Nombres por defecto según modelo: [WAN, LAN]. Verificar en el equipo.
+let vendor='fortinet';
 const M={'40F':['wan','lan'],'60F':['wan1','internal'],'80F':['wan1','internal'],'100F':['wan1','lan'],'120G / 121G':['port1','lan'],'200F':['wan1','lan'],'50G / 51G':['wan','lan'],'90G / 91G':['wan1','lan'],'200G / 201G':['wan1','lan']};
 const $=i=>document.getElementById(i), v=i=>$(i).value.trim();
 for(const m in M)$('model').add(new Option('FortiGate '+m,m));
@@ -303,54 +333,113 @@ const net=(ip,c)=>{const z=2**(32-c),n=ip-ip%z;return{n,first:n+1,last:n+z-2,b:n
 for(const id of ['wmask','lmask'])for(let c=30;c>=22;c--)$(id).add(new Option(`/${c}  ${mask(c)}`,c));
 $('lmask').value=29;
 for(let c=32;c>=24;c--)$('omask').add(new Option(`/${c}  ${mask(c)}`,c));
+// Marca que reemplaza a una clave en las plantillas guardadas
+const SINCLAVE='REINGRESAR-CLAVE';
+// Nombre legible de un campo, para avisar qué falta
+const campo=e=>{const fs=e.closest('fieldset'),l=e.closest('label').firstChild.textContent.replace(/[,(].*/,'').trim(),n=e.dataset.k?` ${[...fs.parentNode.children].indexOf(fs)+1}`:'';return `${fs.querySelector('legend').textContent}${n}: ${l}`};
+// Puertos Cisco / Huawei: devuelve el nombre completo o null si no es válido
+const PT={cisco:['GigabitEthernet','FastEthernet','TenGigabitEthernet','TwoGigabitEthernet','Ethernet','Serial','Cellular','Port-channel','Vlan'],huawei:['GigabitEthernet','XGigabitEthernet','Ethernet','Serial','Cellular','Eth-Trunk','Vlanif']};
+function canon(s){
+ const m=s.trim().match(/^([a-z][a-z-]+?)\s*(\d+(?:\/\d+)*)(\.\d+)?$/i);if(!m)return null;
+ const a={ge:'gigabitethernet',xge:'xgigabitethernet'}[m[1].toLowerCase()]||m[1].toLowerCase(),t=PT[vendor].find(x=>x.toLowerCase().startsWith(a)),b=m[2].split('/').length;
+ if(!t||(/^(Vlan|Port-|Eth-)/.test(t)?b!=1:vendor=='huawei'?b!=3:b>4)||(/^Vlan/.test(t)&&(m[3]||+m[2]<1||+m[2]>4094)))return null;
+ return t+m[2]+(m[3]||'');
+}
+const esSvi=p=>/^vlan/i.test(p), idSvi=p=>+p.replace(/\D/g,'');
+// Acepta listas y rangos: GigabitEthernet0/1/0-3, GigabitEthernet0/1/6
+const lista=s=>s.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).flatMap(x=>{const m=x.match(/^(.*\D)(\d+)\s*-\s*(\d+)$/);return m&&+m[3]>=+m[2]&&+m[3]-m[2]<64?Array.from({length:m[3]-m[2]+1},(_,i)=>m[1]+(+m[2]+i)):[x]});
+const filas=id=>[...$(id).querySelectorAll('fieldset')].filter(f=>[...f.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()));
+const val=(f,k)=>f.querySelector(`[data-k=${k}]`).value.trim();
+// Puertos de switch: {acc:{puerto:vlan}, trk:{puerto:[vlans]}}
+function puertosLan(E=()=>{}){
+ const acc={},trk={};
+ const add=(el,modo,id,t)=>{if(modo=='ya')return;const l=lista(el.value);
+  if(!l.length)return E(`${t}: indica los puertos físicos.`,el);
+  l.forEach(s=>{const c=canon(s);
+   if(!c||esSvi(c)||c.includes('.'))return E(`${t}: puerto físico inválido: ${s}`,el);
+   if(modo=='trk'&&trk[c]&&!trk[c].includes(id)&&!acc[c])return trk[c].push(id);
+   if(acc[c]||trk[c])return E(`${t}: el puerto ${c} está repetido o mezcla acceso y troncal.`,el);
+   if(modo=='acc')acc[c]=id;else trk[c]=[id]})};
+ const lp=v('lp');
+ if(v('lip')&&esSvi(lp)&&idSvi(lp)!=1)add($('lpp'),v('lpm'),idSvi(lp),'LAN');
+ filas('vl').forEach((f,i)=>{if(esSvi(val(f,'port')||lp))add(f.querySelector('[data-k=pf]'),val(f,'pm'),+val(f,'id'),`VLAN adicional ${i+1}`)});
+ return{acc,trk};
+}
+function validarPuertos(E,hasL,hasW){
+ const ej=vendor=='cisco'?'GigabitEthernet0/0/1':'GigabitEthernet0/0/1 o Vlanif10',usados={},ids=new Set();
+ // vlan: el puerto llevará una subinterfaz; compartido: el puerto físico admite varias VLAN
+ const ver=(e,t,vlan)=>{const s=e.value.trim();if(!s)return;const c=canon(s);
+  if(!c)return E(`${t}: "${s}" no es un puerto válido (ej. ${ej}).`,e);
+  if(vlan&&(esSvi(c)||c.includes('.')))return E(`${t}: ${c} no admite un VLAN ID adicional.`,e);
+  const k=c+(vlan?'.'+ +vlan:'');if(usados[k])E(`${t}: ${k} ya se usa en ${usados[k]}.`,e);else usados[k]=t;return c};
+ const lp=v('lp');
+ if(hasW)ver($('wp'),'Puerto WAN',v('vlan'));
+ if(hasL||filas('vl').length)ver($('lp'),'Interfaz LAN');
+ if(hasL&&esSvi(lp))ids.add(idSvi(lp));
+ filas('vl').forEach((f,i)=>{const p=f.querySelector('[data-k=port]'),id=+val(f,'id'),t=`VLAN adicional ${i+1}`;
+  if(esSvi(p.value.trim()||lp)){if(ids.has(id))E(`${t}: la VLAN ${id} ya está en uso.`,f.querySelector('[data-k=id]'));ids.add(id);if(p.value.trim()&&!canon(p.value))E(`${t}: puerto inválido.`,p)}
+  else ver(p,t,id)});
+ filas('hl').forEach((f,i)=>{const e=f.querySelector('[data-k=n]'),t=`DHCP adicional ${i+1}`;if(esSvi(e.value.trim()))E(`${t}: para una VLAN usa la sección "VLANs adicionales".`,e);else ver(e,t)});
+ filas('al').forEach((f,i)=>ver(f.querySelector('[data-k=port]'),`WAN adicional ${i+1}`,val(f,'id')));
+ const sw=puertosLan(E),fis=Object.keys(usados).map(k=>k.split('.')[0]);
+ for(const p of [...Object.keys(sw.acc),...Object.keys(sw.trk)])if(fis.includes(p))E(`El puerto ${p} no puede ser puerto de LAN y a la vez WAN o interfaz con IP.`);
+}
 function ports(){[$('wp').value,$('lp').value]=M[v('model')]}
 function gen(){
  const wm=v('wm');
  const dhcp=v('dh')=='on';
  // Con VLAN o rutas agregadas, LAN y WAN dejan de ser obligatorias
- const solo=['vl','rl'].some(id=>[...$(id).querySelectorAll('input')].some(e=>e.value.trim()));
+ const solo=['vl','rl','al','hl'].some(id=>[...$(id).querySelectorAll('input')].some(e=>!(id=='al'&&e.dataset.k=='di')&&e.value.trim()));
  const hasL=!!v('lip')||!solo, hasW=wm!='static'||!!v('wip')||!solo, parcial=!hasL||!hasW;
  for(const [c,show] of [['s',wm=='static'],['p',wm=='pppoe'],['d',dhcp],['l',$('lo').checked]])
   document.querySelectorAll('label.'+c).forEach(e=>e.hidden=!show);
- const err=[],o=[];
- const host=(s,n,nombre)=>{const x=num(s);if(x===null)err.push(nombre+': IP inválida.');else if(x<n.first||x>n.last)err.push(`${nombre}: ${s} no es un host válido (${str(n.first)} a ${str(n.last)}).`);return x};
- const safe=(s,nombre)=>{if(/["\\\n]/.test(s))err.push(nombre+': no uses comillas ni barra invertida.');return s};
- const wp=safe(v('wp'),'Puerto WAN'),lp=safe(v('lp'),'Interfaz LAN'),vlan=v('vlan');
+ const err=[],falta=[],o=[];
+ $('f').querySelectorAll('[aria-invalid],[data-falta]').forEach(e=>{e.removeAttribute('aria-invalid');delete e.dataset.falta});
+ // Un campo obligatorio vacío es un dato pendiente; uno mal escrito es un error
+ const E=(m,...els)=>{els=els.map(e=>typeof e=='string'?$(e):e);
+  if(els.length&&els.every(e=>!e.value.trim()))els.forEach(e=>{e.dataset.falta='';falta.push(campo(e))});
+  else{err.push(m);els.forEach(e=>e.setAttribute('aria-invalid','true'))}};
+ const host=(s,n,nombre,el)=>{const x=num(s);if(x===null)E(nombre+': IP inválida.',el);else if(x<n.first||x>n.last)E(`${nombre}: ${s} no es un host válido (${str(n.first)} a ${str(n.last)}).`,el);return x};
+ const safe=(s,nombre,el)=>{if(/["\\\n]/.test(s))E(nombre+': no uses comillas ni barra invertida.',el);return s};
+ const wp=safe(v('wp'),'Puerto WAN','wp'),lp=safe(v('lp'),'Interfaz LAN','lp'),vlan=v('vlan');
  const name=v('host').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^\w.-]/g,'');
- if(!wp||!lp)err.push('Indica los puertos WAN y LAN.');
- if(vlan&&!(/^\d+$/.test(vlan)&&+vlan>=1&&+vlan<=4094))err.push('VLAN ID debe estar entre 1 y 4094.');
+ if(!wp)E('Indica el puerto WAN.','wp');
+ if(!lp)E('Indica la interfaz LAN.','lp');
+ if(vlan&&!(/^\d+$/.test(vlan)&&+vlan>=1&&+vlan<=4094))E('VLAN ID debe estar entre 1 y 4094.','vlan');
  const wan=vlan?'WAN-INTERNET':wp, lan=lp;
  const wc=+v('wmask'),lc=+v('lmask');
  let gw='';
  if(wm=='static'&&hasW){
   const ip=num(v('wip'));
-  if(ip===null)err.push('IP WAN inválida.');
-  else{const n=net(ip,wc);host(v('wip'),n,'IP WAN');
+  if(ip===null)E('IP WAN inválida.','wip');
+  else{const n=net(ip,wc);host(v('wip'),n,'IP WAN','wip');
    gw=v('gw')||str(ip==n.first?n.first+1:n.first);
-   if(host(gw,n,'Gateway')===ip)err.push('El gateway no puede ser igual a la IP WAN.');}
+   if(host(gw,n,'Gateway','gw')===ip)E('El gateway no puede ser igual a la IP WAN.','gw');}
  }
  const lip=num(v('lip'));let ln,ds,de;
  if(!hasL){}
- else if(lip===null)err.push('IP LAN inválida.');
- else{ln=net(lip,lc);host(v('lip'),ln,'IP LAN');}
+ else if(lip===null)E('IP LAN inválida.','lip');
+ else{ln=net(lip,lc);host(v('lip'),ln,'IP LAN','lip');}
  if(dhcp&&ln){
   // automático: el bloque libre más grande a un lado del gateway
   const up=ln.last-lip>=lip-ln.first;
   ds=v('ds')||str(up?lip+1:ln.first);de=v('de')||str(up?ln.last:lip-1);
-  const a=host(ds,ln,'Inicio del rango'),b=host(de,ln,'Fin del rango');
-  if(a>b)err.push('El inicio del rango es mayor que el fin.');
-  if(a<=lip&&lip<=b)err.push('El rango incluye la IP del gateway.');
-  ['d1','d2','d3','d4'].forEach((d,i)=>{if(v(d)&&num(v(d))===null)err.push(`DNS ${i+1} inválido.`)});
+  const a=host(ds,ln,'Inicio del rango','ds'),b=host(de,ln,'Fin del rango','de');
+  if(a>b)E('El inicio del rango es mayor que el fin.','ds','de');
+  if(a<=lip&&lip<=b)E('El rango incluye la IP del gateway.','ds','de');
+  ['d1','d2','d3','d4'].forEach((d,i)=>{if(v(d)&&num(v(d))===null)E(`DNS ${i+1} inválido.`,d)});
  }
  const lo=$('lo').checked&&!!v('oip'),oc=+v('omask');
+ if($('lo').checked&&!lo)E('Loopback: indica la IP.','oip');
  if(lo){const x=num(v('oip'));
-  if(x===null)err.push('IP Loopback inválida.');
+  if(x===null)E('IP Loopback inválida.','oip');
   else{const n=net(x,oc);
-   if(oc<31)host(v('oip'),n,'IP Loopback');
-   if(ln&&n.n<=ln.b&&ln.n<=n.b)err.push('La Loopback se superpone con la subred LAN.');}}
+   if(oc<31)host(v('oip'),n,'IP Loopback','oip');
+   if(ln&&n.n<=ln.b&&ln.n<=n.b)E('La Loopback se superpone con la subred LAN.','oip');}}
  const vds=$('vd').checked?v('vdn').split(',').map(z=>z.trim()).filter(Boolean):[],B={root:{d:[],r:[]}};
- vds.forEach(n=>{if(!/^[\w-]{1,11}$/.test(n)||B[n])err.push('VDOM: nombre inválido o repetido (máx. 11, sin espacios): '+n);else B[n]={d:[],r:[]}});
- const vdom=(g,t)=>{const n=g('vd')||'root';if(B[n])return n;err.push(`${t}: el VDOM ${n} no está creado.`);return'root'};
+ if($('vd').checked&&!vds.length)E('VDOM: indica al menos un nombre.','vdn');
+ vds.forEach(n=>{if(!/^[\w-]{1,11}$/.test(n)||B[n])E('VDOM: nombre inválido o repetido (máx. 11, sin espacios): '+n,'vdn');else B[n]={d:[],r:[]}});
+ const vdom=(g,t,fs)=>{const n=vendor=='fortinet'&&g('vd')||'root';if(B[n])return n;E(`${t}: el VDOM ${n} no está creado.`,fs.querySelector('[data-k=vd]'));return'root'};
  const xi=[],seen=new Set(),names=new Set([wp,wan,lp,'LOOPBACK']),nets=[];
  if(ln)nets.push(ln);
  if(lo&&num(v('oip'))!==null)nets.push(net(num(v('oip')),oc));
@@ -358,56 +447,56 @@ function gen(){
  if(vlan)seen.add(wp+':'+ +vlan);
  $('vl').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
-  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`VLAN adicional ${i+1}`;
-  const nm=safe(g('n'),t)||'VLAN'+g('id'),id=g('id'),port=safe(g('port'),t)||lp,c=+g('m'),x=num(g('ip'));
-  if(!nm||names.has(nm))err.push(t+': indica un nombre que no esté repetido.');names.add(nm);
-  if(!/^\d+$/.test(id)||+id<1||+id>4094)err.push(t+': VLAN ID entre 1 y 4094.');
-  else{if(seen.has(port+':'+ +id))err.push(t+': VLAN ID repetido en el mismo puerto.');seen.add(port+':'+ +id);}
-  if(!g('ip')){xi.push(`    edit "${nm}"`,`        set vdom "${vdom(g,t)}"`,`        set interface "${port}"`,`        set vlanid ${id}`,'    next');return}
-  if(x===null){err.push(t+': IP inválida.');return}
-  const n=net(x,c);host(g('ip'),n,t);
-  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
-  const vd=vdom(g,t),xd=B[vd].d;
+  const el=k=>fs.querySelector(`[data-k=${k}]`),g=k=>el(k).value.trim(),t=`VLAN adicional ${i+1}`;
+  const nm=safe(g('n'),t,el('n'))||'VLAN'+g('id'),id=g('id'),port=safe(g('port'),t,el('port'))||lp,c=+g('m'),x=num(g('ip'));
+  if(!nm||names.has(nm))E(t+': indica un nombre que no esté repetido.',el('n'));names.add(nm);
+  if(!/^\d+$/.test(id)||+id<1||+id>4094)E(t+': VLAN ID entre 1 y 4094.',el('id'));
+  else{if(seen.has(port+':'+ +id))E(t+': VLAN ID repetido en el mismo puerto.',el('id'));seen.add(port+':'+ +id);}
+  if(!g('ip')){xi.push(`    edit "${nm}"`,`        set vdom "${vdom(g,t,fs)}"`,`        set interface "${port}"`,`        set vlanid ${id}`,'    next');return}
+  if(x===null){E(t+': IP inválida.',el('ip'));return}
+  const n=net(x,c);host(g('ip'),n,t,el('ip'));
+  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))E(t+': la subred se superpone con otra.',el('ip'));nets.push(n);
+  const vd=vdom(g,t,fs),xd=B[vd].d;
   xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`,`        set interface "${port}"`,`        set vlanid ${id}`,`        set ip ${g('ip')} ${mask(c)}`,`        set allowaccess ping`,'        set role lan','    next');
   if(g('dh')=='on'){
    const up=n.last-x>=x-n.first;
    xd.push('    edit 0',`        set interface "${nm}"`,`        set default-gateway ${g('ip')}`,`        set netmask ${mask(c)}`,'        set dns-service '+(['d1','d2','d3','d4'].some(v)?'specify':'default'));
-   ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)err.push(`DNS ${j+1} inválido.`);xd.push(`        set dns-server${j+1} ${v(d)}`)});
+   ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)E(`DNS ${j+1} inválido.`,d);xd.push(`        set dns-server${j+1} ${v(d)}`)});
    xd.push('        config ip-range','            edit 1',`                set start-ip ${str(up?x+1:n.first)}`,`                set end-ip ${str(up?n.last:x-1)}`,'            next','        end','    next');
   }
  });
  $('hl').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
-  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`DHCP adicional ${i+1}`;
-  const nm=safe(g('n'),t),c=+g('m'),x=num(g('ip'));
-  if(!nm||names.has(nm))err.push(t+': indica una interfaz que no esté usada en WAN, LAN o VLAN.');names.add(nm);
-  if(x===null){err.push(t+': IP inválida.');return}
-  const n=net(x,c);host(g('ip'),n,t);
-  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
-  const up=n.last-x>=x-n.first,a=g('a')||str(up?x+1:n.first),b=g('b')||str(up?n.last:x-1),p=host(a,n,t+' inicio'),q=host(b,n,t+' fin');
-  if(p>q||(p<=x&&x<=q))err.push(t+': rango inválido o incluye el gateway.');
-  const vd=vdom(g,t),xd=B[vd].d;
+  const el=k=>fs.querySelector(`[data-k=${k}]`),g=k=>el(k).value.trim(),t=`DHCP adicional ${i+1}`;
+  const nm=safe(g('n'),t,el('n')),c=+g('m'),x=num(g('ip'));
+  if(!nm||names.has(nm))E(t+': indica una interfaz que no esté usada en WAN, LAN o VLAN.',el('n'));names.add(nm);
+  if(x===null){E(t+': IP inválida.',el('ip'));return}
+  const n=net(x,c);host(g('ip'),n,t,el('ip'));
+  if(nets.some(a=>n.n<=a.b&&a.n<=n.b))E(t+': la subred se superpone con otra.',el('ip'));nets.push(n);
+  const up=n.last-x>=x-n.first,a=g('a')||str(up?x+1:n.first),b=g('b')||str(up?n.last:x-1),p=host(a,n,t+' inicio',el('a')),q=host(b,n,t+' fin',el('b'));
+  if(p>q||(p<=x&&x<=q))E(t+': rango inválido o incluye el gateway.',el('a'),el('b'));
+  const vd=vdom(g,t,fs),xd=B[vd].d;
   xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`,'        set mode static',`        set ip ${g('ip')} ${mask(c)}`,'        set allowaccess ping','    next');
   xd.push('    edit 0',`        set interface "${nm}"`,`        set default-gateway ${g('ip')}`,`        set netmask ${mask(c)}`,'        set dns-service '+(['d1','d2','d3','d4'].some(v)?'specify':'default'));
-  ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)err.push(`DNS ${j+1} inválido.`);xd.push(`        set dns-server${j+1} ${v(d)}`)});
+  ['d1','d2','d3','d4'].filter(v).forEach((d,j)=>{if(num(v(d))===null)E(`DNS ${j+1} inválido.`,d);xd.push(`        set dns-server${j+1} ${v(d)}`)});
   xd.push('        config ip-range','            edit 1',`                set start-ip ${a}`,`                set end-ip ${b}`,'            next','        end','    next');
  });
  $('al').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
-  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`WAN adicional ${i+1}`;
-  const port=safe(g('port'),t),id=g('id'),nm=id?safe(g('n'),t)||'WAN'+id:port,mo=g('mo'),di=g('di'),vd=vdom(g,t);
-  if(!port||!nm||names.has(nm))err.push(t+': indica puerto (y nombre si lleva VLAN) sin repetir.');names.add(nm);
-  if(id&&(!/^\d+$/.test(id)||+id<1||+id>4094||seen.has(port+':'+ +id)))err.push(t+': VLAN ID inválido o repetido.');else if(id)seen.add(port+':'+ +id);
-  if(!/^\d+$/.test(di)||+di<1||+di>255)err.push(t+': distancia entre 1 y 255.');
+  const el=k=>fs.querySelector(`[data-k=${k}]`),g=k=>el(k).value.trim(),t=`WAN adicional ${i+1}`;
+  const port=safe(g('port'),t,el('port')),id=g('id'),nm=id?safe(g('n'),t,el('n'))||'WAN'+id:port,mo=g('mo'),di=g('di'),vd=vdom(g,t,fs);
+  if(!port||!nm||names.has(nm))E(t+': indica puerto (y nombre si lleva VLAN) sin repetir.',el('port'));names.add(nm);
+  if(id&&(!/^\d+$/.test(id)||+id<1||+id>4094||seen.has(port+':'+ +id)))E(t+': VLAN ID inválido o repetido.',el('id'));else if(id)seen.add(port+':'+ +id);
+  if(!/^\d+$/.test(di)||+di<1||+di>255)E(t+': distancia entre 1 y 255.',el('di'));
   xi.push(`    edit "${nm}"`,`        set vdom "${vd}"`);
   if(id)xi.push(`        set interface "${port}"`,`        set vlanid ${id}`);
   if(mo=='dhcp')xi.push('        set mode dhcp','        set defaultgw enable',`        set distance ${di}`);
   else{const c=+g('m'),x=num(g('ip'));
-   if(x===null){err.push(t+': IP inválida.');return}
-   const n=net(x,c);host(g('ip'),n,t);
-   if(nets.some(a=>n.n<=a.b&&a.n<=n.b))err.push(t+': la subred se superpone con otra.');nets.push(n);
+   if(x===null){E(t+': IP inválida.',el('ip'));return}
+   const n=net(x,c);host(g('ip'),n,t,el('ip'));
+   if(nets.some(a=>n.n<=a.b&&a.n<=n.b))E(t+': la subred se superpone con otra.',el('ip'));nets.push(n);
    const nh=g('gw')||str(x==n.first?n.first+1:n.first);
-   if(host(nh,n,t+' gateway')===x)err.push(t+': gateway igual a la IP.');
+   if(host(nh,n,t+' gateway',el('gw'))===x)E(t+': gateway igual a la IP.',el('gw'));
    xi.push('        set mode static',`        set ip ${g('ip')} ${mask(c)}`);
    B[vd].r.push('    edit 0',`        set gateway ${nh}`,`        set device "${nm}"`,`        set distance ${di}`,'    next');
   }
@@ -415,26 +504,27 @@ function gen(){
  });
  $('rl').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.value.trim()))return;
-  const g=k=>fs.querySelector(`[data-k=${k}]`).value.trim(),t=`Ruta ${i+1}`,vd=vdom(g,t);
+  const el=k=>fs.querySelector(`[data-k=${k}]`),g=k=>el(k).value.trim(),t=`Ruta ${i+1}`,vd=vdom(g,t,fs);
   const [ip='',m='']=g('dst').split(/[\s\/]+/),x=num(ip),c=/^\d{1,2}$/.test(m)?+m:[...Array(33).keys()].find(n=>mask(n)==m);
-  if(x===null||c===undefined||c>32||g('dst').split(/[\s\/]+/).length!=2){err.push(t+': destino inválido (ej. 10.12.20.0/24).');return}
-  if(num(g('gw'))===null)err.push(t+': gateway inválido.');
-  const dev=safe(g('dev'),t)||lp,di=g('di');
-  if(di&&!(/^\d+$/.test(di)&&+di>=1&&+di<=255))err.push(t+': distancia entre 1 y 255.');
+  if(x===null||c===undefined||c>32||g('dst').split(/[\s\/]+/).length!=2){E(t+': destino inválido (ej. 10.12.20.0/24).',el('dst'));return}
+  if(num(g('gw'))===null)E(t+': gateway inválido.',el('gw'));
+  const dev=safe(g('dev'),t,el('dev'))||lp,di=g('di');
+  if(di&&!(/^\d+$/.test(di)&&+di>=1&&+di<=255))E(t+': distancia entre 1 y 255.',el('di'));
   B[vd].r.push('    edit 0',`        set dst ${str(net(x,c).n)} ${mask(c)}`,`        set gateway ${g('gw')}`,`        set device "${dev}"`,...(di?[`        set distance ${di}`]:[]),'    next');
  });
  const xb=[];
- if($('bgp').checked&&(v('as')||v('nb'))){
+ if($('bgp').checked){
   const asn=a=>/^\d+$/.test(a)&&+a>0&&+a<4294967295,lines=id=>v(id).split('\n').map(l=>l.trim()).filter(Boolean);
   const src=$('bs').checked,pre=[];
-  if(!asn(v('as')))err.push('BGP: AS local inválido.');
-  if(v('rid')&&num(v('rid'))===null)err.push('BGP: Router ID inválido.');
-  if((src||$('bo').checked)&&!lo)err.push('BGP: activa la Loopback o desmarca sus opciones BGP.');
-  if(!lines('nb').length)err.push('BGP: agrega al menos un vecino.');
+  if(!asn(v('as')))E('BGP: AS local inválido.','as');
+  if(v('rid')&&num(v('rid'))===null)E('BGP: Router ID inválido.','rid');
+  if((src||$('bo').checked)&&!lo)E('BGP: activa la Loopback o desmarca sus opciones BGP.');
+  if(!lines('nb').length)E('BGP: agrega al menos un vecino.','nb');
   xb.push('config router bgp',`    set as ${v('as')}`,...(v('rid')?[`    set router-id ${v('rid')}`]:[]),'    config neighbor');
   lines('nb').forEach(l=>{const [ip='',ra='',...pw]=l.split(',').map(z=>z.trim()),key=pw.join(',');
-   if(num(ip)===null||!asn(ra))err.push('BGP: vecino mal escrito: '+ip);
-   safe(key,'BGP clave');
+   if(num(ip)===null||!asn(ra))E('BGP: vecino mal escrito: '+ip,'nb');
+   if(key==SINCLAVE)E(`BGP: vuelve a escribir la clave del vecino ${ip} (no se guarda).`,'nb');
+   safe(key,'BGP clave','nb');
    xb.push(`        edit "${ip}"`,`            set remote-as ${ra}`,'            set soft-reconfiguration enable');
    if(key)xb.push(`            set password "${key}"`);
    if(src){xb.push('            set update-source "LOOPBACK"');if(ra!==v('as'))xb.push('            set ebgp-enforce-multihop enable')}
@@ -443,12 +533,12 @@ function gen(){
   if($('bl').checked&&ln)pre.push([ln.n,lc]);
   if($('bo').checked&&lo&&num(v('oip'))!==null)pre.push([net(num(v('oip')),oc).n,oc]);
   lines('nw').forEach(l=>{const [ip,c]=l.split('/'),x=num(ip||'');
-   if(x===null||!/^\d+$/.test(c)||+c>32)err.push('BGP: red mal escrita: '+l);else pre.push([net(x,+c).n,+c])});
+   if(x===null||!/^\d+$/.test(c)||+c>32)E('BGP: red mal escrita: '+l,'nw');else pre.push([net(x,+c).n,+c])});
   if(pre.length){xb.push('    config network');pre.forEach(([n,c],j)=>xb.push(`        edit ${j+1}`,`            set prefix ${str(n)} ${mask(c)}`,'        next'));xb.push('    end')}
   for(const [id,p] of [['rc','connected'],['rs','static']])if($(id).checked)xb.push(`    config redistribute "${p}"`,'        set status enable','    end');
   xb.push('end','');
  }
- if(wm=='pppoe'){if(!v('pu')||!v('pp'))err.push('Completa usuario y clave PPPoE.');safe(v('pu'),'Usuario');safe(v('pp'),'Clave')}
+ if(wm=='pppoe'){for(const i of ['pu','pp'])if(!v(i))E('Completa usuario y clave PPPoE.',i);safe(v('pu'),'Usuario','pu');safe(v('pp'),'Clave','pp')}
 
  const mgmt='ping https ssh snmp fgfm radius-acct'+($('ins').checked?' http telnet':'');
  const acc='ping'+($('mw').checked?' https ssh':'');
@@ -500,13 +590,15 @@ if(hasW){
   o.push('config global',...G,'end','');
   for(const n in B)o.push('config vdom',`edit ${n}`,...body(n),'end','');
  }else o.push(...del,...G,...body('root'));
- const bad=err.length>0;
- $('msg').textContent=err.join('\n');
+ if(vendor!='fortinet')validarPuertos(E,hasL,hasW);
+ const bad=err.length+falta.length>0;
+ $('msg').dataset.k=err.length?'err':falta.length?'falta':'';
+ $('msg').textContent=[...new Set(err),...(falta.length?['Completa los datos: '+[...new Set(falta)].join(', ')+'.']:[])].join('\n');
  $('step').textContent=!bad&&vds.length?'PASO 1 (ejecutar aparte, confirmar con y, y volver a iniciar sesión):\nconfig system global\n    set vdom-mode multi-vdom\nend\n\nPASO 2: pegar la configuración de abajo.':'';
  $('info').textContent=bad?'':!vlan?'Aviso: la WAN se configura sin VLAN.':'';
  if(!bad&&parcial)$('info').textContent='Configuración parcial: no se borran ni crean políticas.';
  if(!bad&&!dhcp&&ln)$('info').textContent+=`\nDatos para configurar los equipos del cliente:\nGateway ${v('lip')} | Máscara ${mask(lc)}\nSubred utilizable ${str(ln.first)} a ${str(ln.last)} (sin el gateway)\nDNS ${['d1','d2','d3','d4'].map(v).filter(Boolean).join(', ')}`;
- $('out').textContent=bad?'Corrige los datos marcados arriba para generar la configuración.':o.join('\n');
+ $('out').textContent=err.length?'Corrige los datos marcados arriba para generar la configuración.':bad?'Completa los datos para generar la configuración.':o.join('\n');
  $('cp').disabled=$('dl').disabled=bad;
 }
 $('add').onclick=()=>{
@@ -555,8 +647,9 @@ try{const t=localStorage.getItem('tema');if(t)R.dataset.theme=t}catch(e){}
 $('theme').onclick=()=>{const d=R.dataset.theme?R.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;R.dataset.theme=d?'light':'dark';try{localStorage.setItem('tema',R.dataset.theme)}catch(e){}};
 let timer;
 const sync=()=>{const bad=$('cp').disabled,ok=$('msg').textContent=='Configuración copiada.';
- $('badge').textContent=bad?'Revisar errores':'Listo para copiar';$('badge').className=bad?'bad':'';
- $('msg').className=ok?'good':'';
+ const falta=bad&&$('msg').dataset.k=='falta';
+ $('badge').textContent=falta?'Completa los datos':bad?'Revisar errores':'Listo para copiar';$('badge').className=falta?'falta':bad?'bad':'';
+ $('msg').className=ok?'good':falta?'falta':'';
  clearTimeout(timer);$('cp').textContent=ok?'✓ Copiado':'Copiar configuración';$('cp').classList.toggle('done',ok);
  if(ok)timer=setTimeout(()=>{$('cp').textContent='Copiar configuración';$('cp').classList.remove('done');$('msg').textContent=''},2500)};
 const mo=new MutationObserver(sync);
@@ -569,11 +662,10 @@ const FM={...M}, VM={
  fortinet:FM,
  cisco:{'ISR 1100 (C1111 / C1121)':['GigabitEthernet0/0/0','Vlan1'],'ISR 921':['GigabitEthernet4','Vlan1'],'ISR 4321 / 4331':['GigabitEthernet0/0/0','GigabitEthernet0/0/1'],'Catalyst 8200L':['GigabitEthernet0/0/0','GigabitEthernet0/0/1']},
  huawei:{'AR161 / AR169':['GigabitEthernet0/0/4','Vlanif1'],'AR651':['GigabitEthernet0/0/8','Vlanif1'],'AR6120 / AR6140':['GigabitEthernet0/0/0','GigabitEthernet0/0/1']}};
-let vendor='fortinet';
 function otros(){
  const C=vendor=='cisco', o=[], routes=[], nat=$('nat').checked, lans=[];
- const g=(fs,k)=>fs.querySelector(`[data-k=${k}]`).value.trim(), rows=id=>[...$(id).querySelectorAll('fieldset')].filter(f=>[...f.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()));
- const lip=v('lip'), lp=v('lp'), wp=v('wp'), lc=+v('lmask'), wm=v('wm'), vlan=v('vlan'), dns=['d1','d2','d3','d4'].map(v).filter(Boolean);
+ const g=(fs,k)=>{const x=val(fs,k);return k=='port'?canon(x)||x:x}, rows=id=>[...$(id).querySelectorAll('fieldset')].filter(f=>[...f.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()));
+ const lip=v('lip'), lp=canon(v('lp'))||v('lp'), wp=canon(v('wp'))||v('wp'), lc=+v('lmask'), wm=v('wm'), vlan=v('vlan'), dns=['d1','d2','d3','d4'].map(v).filter(Boolean);
  const nm=s=>s.replace(/\s+/g,'_'), sep=()=>o.push(C?'!':'#'), host=v('host').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^\w.-]/g,'');
  const wild=c=>str(2**(32-c)-1), up=C?' no shutdown':' undo shutdown';
  const route=(n,m,gw,d)=>routes.push(C?`ip route ${n} ${m} ${gw}${d?' '+d:''}`:`ip route-static ${n} ${m} ${gw}${d?' preference '+d:''}`);
@@ -620,7 +712,11 @@ function otros(){
   o.push(` description ${name}`);
   if(ip){o.push(` ip address ${ip} ${mask(c)}`);if(nat&&C)o.push(' ip nat inside');lans.push([net(num(ip),c).n,c]);if(g(f,'dh')=='on')pool(name,ifn,ip,c)}
   o.push(up);sep()});
- rows('hl').forEach(f=>{const ifn=g(f,'n'),ip=g(f,'ip'),c=+g(f,'m');o.push(`interface ${ifn}`,` ip address ${ip} ${mask(c)}`,up);sep();pool(ifn,ifn,ip,c,g(f,'a'),g(f,'b'))});
+ // Puertos físicos de las VLAN
+ const sw=puertosLan();
+ for(const [p,id] of Object.entries(sw.acc))o.push(`interface ${p}`,...(C?[' switchport mode access',` switchport access vlan ${id}`]:[' port link-type access',` port default vlan ${id}`]),up,C?'!':'#');
+ for(const [p,l] of Object.entries(sw.trk))o.push(`interface ${p}`,...(C?[' switchport mode trunk']:[' port link-type trunk',` port trunk allow-pass vlan ${l.join(' ')}`]),up,C?'!':'#');
+ rows('hl').forEach(f=>{const ifn=canon(g(f,'n')),ip=g(f,'ip'),c=+g(f,'m');o.push(`interface ${ifn}`,` ip address ${ip} ${mask(c)}`,up);sep();pool(ifn,ifn,ip,c,g(f,'a'),g(f,'b'))});
  rows('al').forEach(f=>{const port=g(f,'port'),id=g(f,'id'),d=+g(f,'di'),dist=C?d:(d>10?50+d:'');let ifn=port;
   if(id){sub(port,id);ifn=`${port}.${id}`}else o.push(`interface ${port}`);
   if(g(f,'mo')=='dhcp')o.push(C?' ip address dhcp':' ip address dhcp-alloc');
@@ -629,8 +725,11 @@ function otros(){
  o.push(...pools);
  rows('rl').forEach(f=>{const [ip,m]=g(f,'dst').split(/[\s\/]+/),c=m.includes('.')?[...Array(33).keys()].find(n=>mask(n)==m):+m;route(str(net(num(ip),c).n),mask(c),g(f,'gw'),g(f,'di'))});
  if(nat&&lans.length&&outs.length){
-  if(C){o.push('ip access-list standard NAT-LAN',...lans.map(([n,c])=>` permit ${str(n)} ${wild(c)}`),'!');outs.forEach(w=>o.push(`interface ${w}`,' ip nat outside','!'));
-   o.push(`ip nat inside source list NAT-LAN interface ${outs[0]} overload`,'!')}
+  if(C){const una=outs.length==1;
+   o.push(`ip access-list ${una?'standard':'extended'} NAT-LAN`,...lans.map(([n,c])=>una?` permit ${str(n)} ${wild(c)}`:` permit ip ${str(n)} ${wild(c)} any`),'!');outs.forEach(w=>o.push(`interface ${w}`,' ip nat outside','!'));
+   if(una)o.push(`ip nat inside source list NAT-LAN interface ${outs[0]} overload`,'!');
+   // Con varias WAN, cada salida necesita su propia regla
+   else outs.forEach((w,i)=>o.push(`route-map NAT-WAN${i+1} permit 10`,' match ip address NAT-LAN',` match interface ${w}`,'!',`ip nat inside source route-map NAT-WAN${i+1} interface ${w} overload`,'!'))}
   else{o.push('acl number 2000',...lans.map(([n,c],i)=>` rule ${5*(i+1)} permit source ${str(n)} ${wild(c)}`),'#');outs.forEach(w=>o.push(`interface ${w}`,' nat outbound 2000','#'))}
  }
  const bgp=$('bgp').checked&&v('as')&&v('nb');
@@ -651,23 +750,124 @@ function otros(){
   if($('rs').checked)o.push(pad+(C?'redistribute static':'import-route static'));
  }
  o.push(C?'end':'return');
+ if($('sv').checked)o.push(...(C?['write memory']:['save','y']));
  return o.join('\n');
 }
 const base=gen;
-gen=function(){base();if(vendor=='fortinet')return;
- if(!$('cp').disabled)$('out').textContent=otros();
- if($('info').textContent.startsWith('Configuración parcial'))$('info').textContent='';
- $('step').textContent='';};
+gen=function(){base();
+ const listo=!$('cp').disabled;
+ if(vendor!='fortinet'){
+  if(listo)$('out').textContent=otros();
+  if($('info').textContent.startsWith('Configuración parcial'))$('info').textContent='Configuración parcial: no incluye la LAN o la WAN principal.';
+  $('step').textContent='';
+ }
+ $('warn').textContent=listo?avisos().map(a=>'⚠ '+a).join('\n'):'';
+ $('res').replaceChildren(...(listo?resumen():[['Pendiente','Completa o corrige los datos para ver el resumen.']]).flatMap(([k,x])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=x;return[t,d]}));
+ $('ver').textContent=listo?verificacion().join('\n'):'Completa o corrige los datos para ver los comandos.';
+ $('vc').disabled=!listo;
+ const svi=esSvi(v('lp'));
+ for(const e of [$('lpp'),$('lpm')])e.closest('label').hidden=!svi||idSvi(v('lp'))==1;
+ $('vl').querySelectorAll('fieldset').forEach(f=>f.querySelectorAll('.sw').forEach(l=>l.hidden=!esSvi(val(f,'port')||v('lp'))));
+ document.querySelectorAll('#lpp,[data-k=pf]').forEach(e=>e.placeholder=vendor=='cisco'?'ej. GigabitEthernet0/1/1-3':'ej. GigabitEthernet0/0/1-2');
+ borrador();
+};
+const parcialAhora=()=>{const solo=['vl','rl','al','hl'].some(id=>filas(id).length);return{L:!!v('lip')||!solo,W:v('wm')!='static'||!!v('wip')||!solo}};
+const privada=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+const gwAuto=(ip,c,gw)=>{const x=num(ip),n=net(x,c);return gw||str(x==n.first?n.first+1:n.first)};
+function avisos(){
+ const F=vendor=='fortinet',C=vendor=='cisco',a=[],{L,W}=parcialAhora(),pol=F&&$('pol').checked&&L&&W,redes=[v('lip'),...filas('vl').map(f=>val(f,'ip')),...filas('hl').map(f=>val(f,'ip'))].filter(Boolean);
+ if(pol)a.push('Política ANY-ANY: permite todo el tráfico, también el que entra desde la WAN.');
+ if(F&&$('mw').checked)a.push('El equipo se podrá administrar por HTTPS y SSH desde la WAN.');
+ if(F&&$('ins').checked)a.push('HTTP y Telnet envían las claves sin cifrar.');
+ const nat=$('nat').checked&&(!F||pol);
+ if($('nat').checked&&!nat)a.push('NAT marcado, pero esta configuración no crea la política: no se aplicará.');
+ if(!F&&nat&&!(redes.length&&(W||filas('al').length)))a.push('NAT marcado, pero faltan la LAN o la WAN: no se aplicará.');
+ if(!nat&&W&&redes.some(privada)&&!$('bgp').checked)a.push('Hay redes privadas sin NAT: podrían no tener internet.');
+ if(nat&&redes.some(x=>!privada(x)))a.push('NAT activado con una red pública en la LAN.');
+ if(!F){
+  if(C&&Object.keys(puertosLan().trk).length)a.push('Los puertos troncales llevan todas las VLAN del equipo.');
+  if([['lpm',esSvi(v('lp'))&&idSvi(v('lp'))!=1&&v('lip')&&v('lpm')]].some(x=>x[1]=='ya')||filas('vl').some(f=>esSvi(val(f,'port')||v('lp'))&&val(f,'pm')=='ya'))a.push('Hay VLAN marcadas como "ya configuradas": confirma que tengan puertos asignados.');
+  if(!$('sv').checked)a.push(`No se guardará al final: ejecuta "${C?'write memory':'save'}" o se perderá al reiniciar.`);
+ }
+ return a;
+}
+function resumen(){
+ const F=vendor=='fortinet',{L,W}=parcialAhora(),o=[['Equipo',[$('model').selectedOptions[0].text,v('host')].filter(Boolean).join(' · ')]],wm=v('wm'),wc=+v('wmask'),lc=+v('lmask');
+ const rango=(ip,c,a,b)=>{const x=num(ip),n=net(x,c),up=n.last-x>=x-n.first;return `DHCP ${a||str(up?x+1:n.first)} a ${b||str(up?n.last:x-1)}`};
+ const sw=puertosLan(),pts=id=>[...Object.entries(sw.acc).filter(e=>e[1]==id).map(e=>e[0]+' (acceso)'),...Object.entries(sw.trk).filter(e=>e[1].includes(id)).map(e=>e[0]+' (troncal)')].join(', ');
+ if(W)o.push(['WAN',[v('wp')+(v('vlan')?` · VLAN ${v('vlan')}`:''),wm=='static'?`${v('wip')}/${wc} · Gateway ${gwAuto(v('wip'),wc,v('gw'))}`:wm=='dhcp'?'DHCP cliente':`PPPoE · ${v('pu')}`].join('\n')]);
+ if(L)o.push(['LAN',[`${v('lp')} · ${v('lip')}/${lc}`,v('dh')=='on'?rango(v('lip'),lc,v('ds'),v('de')):'Sin DHCP',!F&&esSvi(v('lp'))&&idSvi(v('lp'))!=1?pts(idSvi(v('lp'))):''].filter(Boolean).join('\n')]);
+ if($('lo').checked)o.push(['Loopback',`${v('oip')}/${v('omask')}`]);
+ const vd=f=>F&&val(f,'vd')?` · VDOM ${val(f,'vd')}`:'';
+ filas('vl').forEach(f=>{const p=val(f,'port')||v('lp'),ip=val(f,'ip');o.push([`VLAN ${val(f,'id')}`,[`${val(f,'n')||'VLAN'+val(f,'id')}${vd(f)}`,ip?`${ip}/${val(f,'m')} · ${val(f,'dh')=='on'?rango(ip,+val(f,'m')):'Sin DHCP'}`:'Sin IP',!F&&esSvi(p)?pts(+val(f,'id'))||'Puertos ya configurados':'Puerto '+p].join('\n')])});
+ filas('hl').forEach(f=>o.push(['DHCP adicional',`${val(f,'n')} · ${val(f,'ip')}/${val(f,'m')}${vd(f)}\n${rango(val(f,'ip'),+val(f,'m'),val(f,'a'),val(f,'b'))}`]));
+ filas('al').forEach(f=>o.push(['WAN adicional',`${val(f,'port')}${val(f,'id')?` · VLAN ${val(f,'id')}`:''}${vd(f)}\n${val(f,'mo')=='dhcp'?'DHCP cliente':`${val(f,'ip')}/${val(f,'m')} · Gateway ${gwAuto(val(f,'ip'),+val(f,'m'),val(f,'gw'))}`} · Distancia ${val(f,'di')}`]));
+ if(filas('rl').length)o.push(['Rutas',filas('rl').map(f=>`${val(f,'dst')} por ${val(f,'gw')}`).join('\n')]);
+ if($('bgp').checked)o.push(['BGP',`AS ${v('as')}\n`+v('nb').split('\n').filter(l=>l.trim()).map(l=>{const [ip,as]=l.split(',');return `Vecino ${ip.trim()} · AS ${as.trim()}`}).join('\n')]);
+ o.push(['NAT',$('nat').checked?'Sí':'No']);
+ if(F)o.push(['Política',$('pol').checked&&L&&W?'ANY-ANY':'No se modifica']);
+ return o;
+}
+function verificacion(){
+ const {L,W}=parcialAhora(),lip=L&&v('lip'),bgp=$('bgp').checked,o=[],gws=[...(W&&v('wm')=='static'?[gwAuto(v('wip'),+v('wmask'),v('gw'))]:[]),...filas('al').filter(f=>val(f,'mo')=='static').map(f=>gwAuto(val(f,'ip'),+val(f,'m'),val(f,'gw')))];
+ const dh=(lip&&v('dh')=='on')||filas('hl').length||filas('vl').some(f=>val(f,'ip')&&val(f,'dh')=='on'),vl=filas('vl').length;
+ if(vendor=='fortinet'){
+  const vds=$('vd').checked?['root',...v('vdn').split(',').map(z=>z.trim()).filter(Boolean)]:[];
+  // Los gateways y la LAN principal se prueban en root
+  const c=root=>['get router info routing-table all','get system arp',...(root&&bgp?['get router info bgp summary']:[]),...(dh?['execute dhcp lease-list']:[]),...(root?[...(vds.length?gws.slice(0,W&&v('wm')=='static'?1:0):gws).map(g=>'execute ping '+g),...(lip?['execute ping-options source '+lip]:[]),'execute ping 8.8.8.8',...(lip?['execute ping-options reset']:[])]:[])];
+  if(!vds.length)return['get system status','get system interface',...c(true)];
+  o.push('config global','get system status','get system interface','end');
+  vds.forEach(n=>o.push('config vdom',`edit ${n}`,...c(n=='root'),'end'));
+  return o;
+ }
+ const C=vendor=='cisco',nat=$('nat').checked,ppp=v('wm')=='pppoe';
+ return C?['show ip interface brief',...(vl?['show vlan brief']:[]),'show ip route','show ip arp',...(ppp?['show pppoe session']:[]),...(dh?['show ip dhcp binding']:[]),...(bgp?['show ip bgp summary']:[]),...gws.map(g=>'ping '+g),'ping 8.8.8.8'+(lip?' source '+lip:''),...(nat?['show ip nat translations']:[])]
+  :['display ip interface brief',...(vl?['display vlan','display port vlan']:[]),'display ip routing-table','display arp',...(ppp?['display pppoe-client session summary']:[]),...(dh?['display ip pool']:[]),...(bgp?['display bgp peer']:[]),...gws.map(g=>'ping '+g),`ping ${lip?`-a ${lip} `:''}8.8.8.8`,...(nat?['display nat session all']:[])];
+}
+// ---------- Plantillas y borrador (sin claves) ----------
+let aplicando=false;
+const CAMPOS=[...$('f').querySelectorAll('[id]')].filter(e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!['pp','ts','tn'].includes(e.id)).map(e=>e.id);
+const LISTAS={vl:'add',hl:'addh',al:'addw',rl:'addr'};
+function foto(){
+ const c={};CAMPOS.forEach(i=>c[i]=$(i).type=='checkbox'?$(i).checked:$(i).value);
+ c.nb=c.nb.split('\n').map(l=>{const p=l.split(',');return p.length>2&&p.slice(2).join(',').trim()?`${p[0]},${p[1]}, ${SINCLAVE}`:l}).join('\n');
+ const l={};for(const k in LISTAS)l[k]=[...$(k).querySelectorAll('fieldset')].map(f=>Object.fromEntries([...f.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e.value])));
+ return{v:vendor,c,l};
+}
+function aplicar(x){
+ if(!x||!VM[x.v])return;
+ aplicando=true;
+ try{
+  for(const k in LISTAS)$(k).replaceChildren();
+  marca(x.v);$('pp').value='';
+  CAMPOS.forEach(i=>{const e=$(i),y=x.c&&x.c[i];if(y===undefined)return;if(e.type=='checkbox')e.checked=!!y;else if(e.tagName!='SELECT'||[...e.options].some(o=>o.value==y))e.value=y});
+  for(const k in LISTAS)for(const fila of (x.l&&x.l[k])||[]){$(LISTAS[k]).click();const f=$(k).lastElementChild;f.querySelectorAll('[data-k]').forEach(e=>{if(fila[e.dataset.k]!==undefined)e.value=fila[e.dataset.k]})}
+ }finally{aplicando=false}
+ gen();
+}
+// Sobrevive a una recarga; se borra al cerrar la pestaña
+function borrador(){if(!aplicando)try{sessionStorage.setItem('borrador',JSON.stringify(foto()))}catch(e){}}
+const leer=()=>{try{return JSON.parse(localStorage.getItem('plantillas'))||{}}catch(e){return{}}};
+const nota=t=>$('tmsg').textContent=t;
+function listar(sel){const n=Object.keys(leer()).sort();$('ts').replaceChildren(...(n.length?n:['']).map(x=>new Option(x||'Sin plantillas',x)));if(sel)$('ts').value=sel;$('tl').disabled=$('te').disabled=!n.length}
+function escribir(t,sel,ok){try{localStorage.setItem('plantillas',JSON.stringify(t));listar(sel);nota(ok)}catch(e){nota('El navegador no permitió guardar la plantilla.')}}
+$('tg').onclick=()=>{const n=v('tn'),t=leer();if(!n)return nota('Escribe un nombre para la plantilla.');
+ if(Object.hasOwn(t,n)&&!confirm(`¿Reemplazar la plantilla "${n}"?`))return;
+ escribir(Object.fromEntries([...Object.entries(t).filter(e=>e[0]!=n),[n,foto()]]),n,`Plantilla "${n}" guardada en este navegador, sin claves.`)};
+$('tl').onclick=()=>{const n=$('ts').value,t=leer();if(!Object.hasOwn(t,n))return;aplicar(t[n]);$('tn').value=n;nota(`Plantilla "${n}" cargada. Las claves no se guardan: vuelve a escribirlas.`)};
+$('te').onclick=()=>{const n=$('ts').value,t=leer();if(!n||!confirm(`¿Eliminar la plantilla "${n}"?`))return;delete t[n];escribir(t,'',`Plantilla "${n}" eliminada.`)};
+$('tc').onclick=()=>{if(!confirm('¿Borrar todos los datos del formulario?'))return;const c={...inicial.c};delete c.model;delete c.wp;delete c.lp;aplicar({v:vendor,c});nota('Formulario limpio.')};
 $('f').oninput=gen;
 function marca(x){
- vendor=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);
+ vendor=x;document.body.dataset.v=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);
  $('model').replaceChildren(...Object.keys(M).map(m=>new Option((x=='fortinet'?'FortiGate ':x=='cisco'?'Cisco ':'Huawei ')+m,m)));
  const f=x=='fortinet';
  for(const id of ['mw','ins','pol'])$(id).closest('label').hidden=!f;
  $('vd').closest('details').hidden=!f;if(!f)$('vd').checked=false;
- $('pol').closest('fieldset').querySelector('legend').textContent=f?'Acceso y política':'NAT';
+ $('pol').closest('fieldset').querySelector('legend').textContent=f?'Acceso y política':'NAT y guardado';
  $('nat').closest('label').lastChild.textContent=f?'NAT en la política (solo si la LAN es privada)':'NAT de salida (solo si la LAN es privada)';
- $('t2').hidden=!f;if(!f)$('t1').click();
+ $('cur').placeholder=f?"Pega aquí la salida de 'show' o el backup .conf":x=='cisco'?"Pega aquí la salida de 'show running-config' (antes ejecuta 'terminal length 0')":"Pega aquí la salida de 'display current-configuration' (antes ejecuta 'screen-length 0 temporary')";
+ $('cur').oninput();
  document.querySelector('h1').textContent='Generador de configuración '+{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'}[x];
  document.querySelector('.bar span').textContent={fortinet:'FortiOS CLI',cisco:'Cisco IOS XE CLI',huawei:'Huawei VRP CLI'}[x];
  document.querySelectorAll('#vendors button').forEach(b=>b.className=b.dataset.v==x?'on':'');
@@ -675,6 +875,147 @@ function marca(x){
 }
 document.querySelectorAll('#vendors button').forEach(b=>b.onclick=()=>marca(b.dataset.v));
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').textContent],{type:'text/plain'}));a.download=`${vendor}_${v('host').replace(/\W+/g,'-')||'config'}.txt`;a.click()};
+// Vistas del resultado
+document.querySelectorAll('#vistas button').forEach(b=>b.onclick=()=>document.querySelectorAll('#vistas button').forEach(x=>{x.className=x==b?'on':'';$(x.dataset.p).hidden=x!=b}));
+$('vc').onclick=()=>{
+ const ok=()=>{$('vc').textContent='✓ Copiado';setTimeout(()=>$('vc').textContent='Copiar verificación',2000)};
+ const alt=()=>{getSelection().selectAllChildren($('ver'));if(document.execCommand('copy'))ok()};
+ navigator.clipboard?navigator.clipboard.writeText($('ver').textContent).then(ok,alt):alt();
+};
+// Móvil: salta entre el formulario y el resultado
+{const secs=document.querySelectorAll('main section'),visto=new Set();
+ const ob=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?visto.add(e.target):visto.delete(e.target));$('fab').textContent=visto.size?'Volver al formulario':'Ver configuración'},{rootMargin:'0px 0px -35% 0px'});
+ secs.forEach(x=>ob.observe(x));
+ $('fab').onclick=()=>{const m=document.querySelector('main:not([hidden])'),s=m.querySelector('section'),arriba=s.getBoundingClientRect().top<innerHeight*.65;(arriba?m:s).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+}
+</script>
+<script>
+// Equipo en producción para Cisco (running-config) y Huawei (current-configuration)
+window.prodOtro=(()=>{
+let items=[];
+const C=()=>vendor=='cisco',NO=()=>C()?'no':'undo';
+const larga=m=>{if(/^\d{1,2}$/.test(m)&&+m<=32)return +m;for(let c=0;c<=32;c++)if(mask(c)==m)return c;return null};
+const ips=s=>s.split(/\s+/).every(x=>num(x)!==null);
+function parse(text){
+ const bl=[];let cur=null;
+ for(const l of text.split(/\r?\n/)){
+  if(!l.trim())continue;
+  if(/^[!#]/.test(l)){cur=null;continue}
+  if(/^\s/.test(l)){if(cur)cur.l.push(l.trim())}else bl.push(cur={h:l.trim(),l:[]});
+ }
+ const out=[],add=(t,titulo,old,x={})=>out.push({t,titulo,old,...x});
+ const una=(b,re)=>{const l=b.l.find(z=>re.test(z));return l?l.match(re)[1].trim():''},todas=(b,re)=>b.l.filter(z=>re.test(z)).map(z=>z.match(re)[1].trim()).join(' ');
+ for(const b of bl){let m;
+  if(m=b.h.match(C()?/^hostname (\S+)/:/^sysname (\S+)/))add('host','Equipo',{nombre:m[1]});
+  else if(m=b.h.match(/^interface (\S.*)/)){
+   const old={'descripción':una(b,/^description (.+)/),ip:una(b,/^ip address ((?!.* (?:secondary|sub)$).+)/),estado:b.l.includes('shutdown')?'apagada':'activa'};
+   if(!C()&&b.l.includes('dhcp select interface'))old['dns dhcp']=todas(b,/^dhcp server dns-list (.+)/);
+   add('int',b.h,old,{id:m[1],sec:b.l.some(z=>/^ip address .* (secondary|sub)$/.test(z))});
+  }else if(C()&&(m=b.h.match(/^ip dhcp pool (.+)/)))add('pool',b.h,{red:una(b,/^network (.+)/),gateway:una(b,/^default-router (.+)/),dns:una(b,/^dns-server (.+)/)});
+  else if(!C()&&/^ip pool \S/.test(b.h))add('pool',b.h,{gateway:todas(b,/^gateway-list (.+)/),dns:todas(b,/^dns-list (.+)/)});
+  else if(C()&&(m=b.h.match(/^ip dhcp excluded-address (.+)/)))add('exc',b.h,{'direcciones excluidas':m[1]});
+  else if(m=b.h.match(C()?/^ip route( vrf \S+)? (\d\S+ \S+) (.+)/:/^ip route-static( vpn-instance \S+)? (\d\S+ \S+) (.+)/))add('ruta',b.h,{destino:m[2],'siguiente salto y opciones':m[3]},{vrf:m[1]||''});
+ }
+ return out;
+}
+const RUTA='siguiente salto y opciones';
+// Primer salto: IP, o interfaz con su IP opcional. El resto son opciones
+const salto=s=>{const p=s.split(/\s+/);if(num(p[0])!==null)return p[0];let n=/^[a-z-]+$/i.test(p[0])&&/^\d/.test(p[1]||'')?2:1;if(num(p[n]||'')!==null)n++;return p.slice(0,n).join(' ')};
+function check(it,k,x){
+ if(k=='nombre')return/^[A-Za-z][\w.-]{0,62}$/.test(x)?'':'nombre inválido o vacío';
+ if(k=='descripción')return x.length>200||/\?/.test(x)?'texto muy largo o con "?"':'';
+ if(k=='ip'){
+  if(!x)return it.sec?'tiene IP secundarias: quítalas antes':'';
+  if(x==(C()?'dhcp':'dhcp-alloc'))return it.sec?'tiene IP secundarias: quítalas antes':'';
+  const [a,m,...z]=x.split(/\s+/),i=num(a),c=m?larga(m):null;
+  if(i===null||!c||z.length||(C()&&!m.includes('.')))return'usa "IP máscara" (ej. 192.168.1.1 255.255.255.0) o '+(C()?'dhcp':'dhcp-alloc');
+  if(c<31){const n=net(i,c);if(i<n.first||i>n.last)return'no es un host válido de esa subred'}
+  return'';
+ }
+ if(!x)return'';
+ if(k=='red'){const [a,m,...z]=x.split(/\s+/),i=num(a),c=m?larga(m.replace('/','')):null;return i===null||c===null||z.length||net(i,c).n!=i?'usa "red máscara" (ej. 192.168.1.0 255.255.255.0)':''}
+ if(k=='gateway'||k=='dns'||k=='dns dhcp')return ips(x)&&x.split(/\s+/).length<=8?'':'usa IP separadas por espacio (máx. 8)';
+ if(k=='direcciones excluidas'){const p=x.split(/\s+/);return ips(x)&&p.length<=2&&(p.length<2||num(p[0])<=num(p[1]))?'':'usa "IP" o "IP inicial IP final"'}
+ if(k=='destino'){const [a,m,...z]=x.split(/\s+/),i=num(a),c=m?larga(m):null;return i===null||c===null||z.length||(C()&&!m.includes('.'))||net(i,c).n!=i?'usa "red máscara" (ej. 10.0.0.0 255.255.255.0)':''}
+ if(k==RUTA)return num(x.split(/\s+/)[0])!==null||/^(null ?0|[a-z][a-z-]*\s?\d[\w/.:]*)( |$)/i.test(x)?/["?\\]/.test(x)?'carácter no permitido':'':'indica una IP o interfaz';
+ return'';
+}
+// Comandos para pasar un elemento de los valores "de" a los valores "a"
+function cmds(it,de,a){
+ const o=[],no=NO(),cambia=k=>(de[k]||'')!=(a[k]||''),D='descripción';
+ if(it.t=='host')return[`${C()?'hostname':'sysname'} ${a.nombre}`];
+ if(it.t=='exc'){const k='direcciones excluidas';return[...(de[k]?[`no ip dhcp excluded-address ${de[k]}`]:[]),...(a[k]?[`ip dhcp excluded-address ${a[k]}`]:[])]}
+ if(it.t=='ruta'){
+  const p=(C()?'ip route':'ip route-static')+it.vrf,mas=x=>x.destino?`${p} ${x.destino} ${x[RUTA]}`:'',menos=x=>`${no} ${p} ${x.destino} ${C()?x[RUTA]:x[RUTA].replace(/ (permanent|track|description|bfd|inherit-cost)\b.*/,'')}`;
+  // Mismo destino y salto: el comando nuevo reemplaza al anterior
+  if(de.destino&&a.destino==de.destino&&salto(de[RUTA])==salto(a[RUTA]))return[mas(a)];
+  // Primero se agrega la nueva, para no quedar sin ruta
+  return[mas(a),de.destino&&menos(de)].filter(Boolean);
+ }
+ o.push(it.titulo);
+ if(it.t=='int'){
+  if(cambia(D))o.push(a[D]?` description ${a[D]}`:` ${no} description`);
+  if(cambia('ip')){
+   if(C())o.push(a.ip?` ip address ${a.ip}`:' no ip address');
+   else{if(de.ip&&(!a.ip||/dhcp/.test(de.ip+a.ip)))o.push(` undo ip address ${de.ip}`);if(a.ip)o.push(` ip address ${a.ip}`)}
+  }
+  if(cambia('dns dhcp')){if(de['dns dhcp'])o.push(' undo dhcp server dns-list all');if(a['dns dhcp'])o.push(` dhcp server dns-list ${a['dns dhcp']}`)}
+  if(cambia('estado'))o.push(a.estado=='apagada'?' shutdown':` ${no} shutdown`);
+ }else for(const [k,c] of C()?[['red','network'],['gateway','default-router'],['dns','dns-server']]:[['gateway','gateway-list'],['dns','dns-list']])if(cambia(k)){
+  if(C())o.push(a[k]?` ${c} ${a[k]}`:` no ${c}`);
+  else{if(de[k])o.push(` undo ${c} all`);if(a[k])o.push(` ${c} ${a[k]}`)}
+ }
+ o.push(C()?' exit':' quit');
+ return o;
+}
+function gen(){
+ const list=[],err=[],warn=[],nuevos=items.map(it=>Object.fromEntries(Object.entries(it.els).map(([k,e])=>[k,e.value.trim().replace(/\s+/g,k=='descripción'?'$&':' ')])));
+ items.forEach((it,i)=>{const a=nuevos[i],ch=Object.keys(a).filter(k=>a[k]!=it.old[k]);
+  Object.values(it.els).forEach(e=>e.removeAttribute('aria-invalid'));
+  if(!ch.length)return;
+  const mal=(k,m)=>{err.push(`${it.titulo}: ${k}: ${m}.`);it.els[k].setAttribute('aria-invalid','true')};
+  ch.forEach(k=>{const m=check(it,k,a[k]);if(m)mal(k,m)});
+  if(it.t=='ruta'&&!a.destino!=!a[RUTA])mal(a.destino?RUTA:'destino','para eliminar la ruta deja ambos campos vacíos');
+  if(it.t=='int'&&(ch.includes('ip')||ch.includes('estado')))warn.push(`${it.id}: este cambio puede cortar tu acceso remoto.${ch.includes('ip')?' Si tiene DHCP o NAT, revisa también su red.':''}`);
+  if(it.t=='ruta')warn.push(`Ruta ${it.old.destino}: puede dejar al equipo sin conectividad.`);
+  if(it.t=='pool'&&(ch.includes('red')||ch.includes('gateway')))warn.push(`${it.titulo}: debe coincidir con la IP de la interfaz.`);
+  list.push([it,a]);
+ });
+ // Subredes repetidas entre interfaces
+ const redes=items.map((it,i)=>{if(it.t!='int')return;const [ip,m]=nuevos[i].ip.split(' '),x=num(ip||''),c=m?larga(m):null;return x===null||!c?null:{id:it.id,i,...(c<31?net(x,c):{n:net(x,c).n,b:net(x,c).n+2**(32-c)-1})}}).filter(Boolean);
+ list.forEach(([it])=>{const r=redes.find(z=>items[z.i]==it);if(r)redes.filter(z=>z!=r&&z.n<=r.b&&r.n<=z.b).forEach(z=>warn.push(`${it.id}: su subred se superpone con ${z.id}.`))});
+ const extra=$('extra').value.trim(),env=l=>[C()?'configure terminal':'system-view',...l,C()?'end':'return'],bad=err.length>0,hay=list.length||extra;
+ if(hay&&!bad)warn.push(`Los cambios no se guardan solos: cuando compruebes que todo funciona, ejecuta "${C()?'write memory':'save'}". Si pierdes el acceso antes de guardar, reiniciar el equipo recupera la configuración anterior.`);
+ $('pw').textContent=[...err,...new Set(warn)].join('\n');
+ $('po').textContent=bad?'Corrige los errores.':hay?env([...list.flatMap(([it,a])=>cmds(it,it.old,a)),...(extra?[extra]:[])]).join('\n'):'Sin cambios todavía.';
+ $('pr').textContent=bad||!list.length?'':env(list.slice().reverse().flatMap(([it,a])=>cmds(it,a,it.old))).join('\n');
+ $('pc').disabled=bad||!hay;$('rc2').disabled=bad||!list.length;
+}
+function analizar(){
+ const t=$('cur').value.replace(/\x1b\[[0-9;]*[A-Za-z]/g,''),ed=$('ed');items=[];ed.replaceChildren();
+ const otraMarca=/^config (system|vdom|global)/m.test(t)?'Fortinet':/^sysname /m.test(t)?'Huawei':/^hostname /m.test(t)?'Cisco':'';
+ let m='';
+ if(/-{2,}\s?More\s?-{2,}/i.test(t))m=`El texto tiene pausas "More" y puede estar incompleto. Ejecuta "${C()?'terminal length 0':'screen-length 0 temporary'}" y vuelve a copiarlo.`;
+ else if(otraMarca&&otraMarca!=(C()?'Cisco':'Huawei'))m=`Este texto parece de un equipo ${otraMarca}. Cambia la marca arriba.`;
+ else if(/^interface /m.test(t)&&!/^[ \t]+\S/m.test(t))m='El texto perdió los espacios al inicio de las líneas. Vuelve a copiarlo desde la terminal.';
+ else{items=parse(t);if(!items.length)m='No se encontraron secciones compatibles en el texto pegado.'}
+ if(m)ed.textContent=m;
+ for(const it of items){
+  const fs=document.createElement('fieldset'),lg=document.createElement('legend'),det=document.createElement('details'),sm=document.createElement('summary');
+  lg.textContent=sm.textContent=it.titulo+(it.old.ip?` · ${it.old.ip}`:'');fs.append(lg);det.append(sm,fs);it.els={};
+  for(const k in it.old){const lb=document.createElement('label');let e;lb.textContent=k;
+   if(k=='estado'){e=document.createElement('select');for(const x of ['activa','apagada'])e.add(new Option(x,x))}else{e=document.createElement('input');e.placeholder='sin definir'}
+   e.value=it.old[k];lb.append(e);fs.append(lb);it.els[k]=e}
+  ed.append(det);
+ }
+ gen();
+}
+return{gen,analizar,vaciar:()=>items=[]};
+})();
+// Inicio: estado limpio de referencia y recuperación tras recargar
+const inicial=foto();
+listar();
+{let b=null;try{b=JSON.parse(sessionStorage.getItem('borrador'))}catch(e){}b?aplicar(b):gen()}
 </script>
 </body>
 </html>
