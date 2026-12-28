@@ -65,6 +65,8 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
+.borrar{align-items:center;margin-bottom:14px}#bt{color:var(--ac)}#bn{font-size:.82rem;color:var(--mu)}
+#f>:is(fieldset,details){position:relative}#f .bs{position:absolute;top:10px;right:12px;margin:0;padding:4px 10px;font-size:.8rem;font-weight:400;color:var(--mu)}#f>details>summary{padding-right:80px}
 @media(max-width:900px){body{padding-bottom:72px}#fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;padding:12px;background:var(--ac);border-color:var(--ac);color:var(--on);box-shadow:0 4px 16px #0006}}
 </style>
 </head>
@@ -74,11 +76,12 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 <nav><button type="button" id="t1" class="on">Equipo nuevo</button><button type="button" id="t2">Equipo en producción</button></nav>
 <main>
 <form id="f" onsubmit="return false" autocomplete="off">
+<div class="fila borrar"><button type="button" id="bt">Borrar todos los datos</button><button type="button" id="bd" hidden>Deshacer</button><span id="bn" role="status"></span></div>
 <details><summary>Plantillas</summary>
 <fieldset><legend>Plantillas</legend>
 <label>Plantilla guardada<select id="ts"></select></label>
 <label>Guardar como<input id="tn" maxlength="40" placeholder="ej. Sucursal con BGP"></label>
-<div class="fila"><button type="button" id="tl">Cargar</button><button type="button" id="tg">Guardar</button><button type="button" id="te">Eliminar</button><button type="button" id="tc">Limpiar formulario</button></div>
+<div class="fila"><button type="button" id="tl">Cargar</button><button type="button" id="tg">Guardar</button><button type="button" id="te">Eliminar</button></div>
 <p id="tmsg" role="status">Se guardan solo en este navegador y sin claves.</p>
 </fieldset></details>
 <fieldset><legend>Equipo</legend>
@@ -556,7 +559,7 @@ function gen(){
  if(lo)G.push('    edit "LOOPBACK"','        set vdom "root"','        set type loopback',`        set ip ${v('oip')} ${mask(oc)}`,`        set allowaccess ${mgmt}`,'    next');
 if(hasW){
  if(vlan){
-  G.push(`    edit "${wp}"`,'        set mode static','        set ip 0.0.0.0 0.0.0.0','    next',
+  G.push(`    edit "${wp}"`,'        set mode static','    next',
    `    edit "${wan}"`,'        set vdom "root"',`        set interface "${wp}"`,`        set vlanid ${vlan}`);
  }else G.push(`    edit "${wp}"`);
  G.push(...addr(),`        set allowaccess ${acc}`,'        set role wan','    next');
@@ -857,7 +860,28 @@ $('tg').onclick=()=>{const n=v('tn'),t=leer();if(!n)return nota('Escribe un nomb
  escribir(Object.fromEntries([...Object.entries(t).filter(e=>e[0]!=n),[n,foto()]]),n,`Plantilla "${n}" guardada en este navegador, sin claves.`)};
 $('tl').onclick=()=>{const n=$('ts').value,t=leer();if(!Object.hasOwn(t,n))return;aplicar(t[n]);$('tn').value=n;nota(`Plantilla "${n}" cargada. Las claves no se guardan: vuelve a escribirlas.`)};
 $('te').onclick=()=>{const n=$('ts').value,t=leer();if(!n||!confirm(`¿Eliminar la plantilla "${n}"?`))return;delete t[n];escribir(t,'',`Plantilla "${n}" eliminada.`)};
-$('tc').onclick=()=>{if(!confirm('¿Borrar todos los datos del formulario?'))return;const c={...inicial.c};delete c.model;delete c.wp;delete c.lp;aplicar({v:vendor,c});nota('Formulario limpio.')};
+// ---------- Borrado rápido ----------
+let previo=null;
+function borrar(que,fn){
+ previo={f:foto(),nb:$('nb').value,pp:$('pp').value};
+ fn();$('bd').hidden=false;$('bn').textContent=que+' Si fue un error, usa Deshacer.';
+}
+$('bt').onclick=()=>borrar('Datos borrados.',()=>{const c={...inicial.c};delete c.wp;delete c.lp;c.model=v('model');aplicar({v:vendor,c})});
+$('bd').onclick=()=>{const p=previo;if(!p)return;aplicar(p.f);$('nb').value=p.nb;$('pp').value=p.pp;gen();previo=null;$('bd').hidden=true;$('bn').textContent='Datos recuperados.'};
+$('f').addEventListener('input',()=>{previo=null;$('bd').hidden=true;$('bn').textContent=''});
+// Un botón por sección; en las listas quita todas las filas
+for(const sec of $('f').querySelectorAll(':scope>fieldset,:scope>details')){
+ if(sec.querySelector('#ts'))continue;
+ const nom=sec.querySelector('legend,summary').textContent.replace(/ \(.*/,''),b=document.createElement('button');
+ b.type='button';b.className='bs';b.textContent='Borrar';b.setAttribute('aria-label','Borrar '+nom);
+ b.onclick=()=>borrar(`${nom}: datos borrados.`,()=>{
+  sec.querySelectorAll('[id]').forEach(e=>{
+   if(e.id in LISTAS)e.replaceChildren();else if(e.id=='pp')e.value='';
+   else if(CAMPOS.includes(e.id)&&!['model','wp','lp'].includes(e.id)){const x=inicial.c[e.id];if(e.type=='checkbox')e.checked=x;else e.value=x}});
+  if(sec.querySelector('#model'))ports();
+  gen()});
+ sec.append(b);
+}
 $('f').oninput=gen;
 function marca(x){
  vendor=x;document.body.dataset.v=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);
