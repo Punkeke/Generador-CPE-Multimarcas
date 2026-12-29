@@ -359,7 +359,7 @@ const porIP=ip=>{const e=RED&&ip&&RED.ip.get(ip);return e?ficha(e,{}):null};
 const VIRT=/^(00:0c:29|00:50:56|00:15:5d)/;
 
 // ---------- Construcción de la topología ----------
-let S={nodes:[],links:[]},D=null,sel=null,une=null,corte=false,zoom=1,hist=[],tocado=false,seq=1;
+let PLAN=false,S={nodes:[],links:[]},D=null,sel=null,une=null,corte=false,zoom=1,hist=[],tocado=false,seq=1;
 function construir(d,max){
  const N=[],E=[],info=[],nodo=(t,n,l,x={})=>{const o={id:'n'+seq++,t,n,d:l.filter(Boolean),x:0,y:0,...x};N.push(o);return o},une=(a,b,l='',k='')=>{const o={id:'l'+seq++,a:a.id,b:b.id,l,k};E.push(o);return o};
  const F=d.ifs,I=n=>F[n]=F[n]||{n};
@@ -375,8 +375,8 @@ function construir(d,max){
  const vel=i=>(i.vel||(F[i.par]||{}).vel||''),caida=i=>i.off||i.st=='down'||(F[i.par]||{}).st=='down';
  const puerto=i=>i.vlan?`${i.par} · VLAN ${i.vlan}`:i.n;
  // CPE
- const loops=Object.values(F).filter(i=>i.type=='loopback'&&i.ip),nat=d.pol.some(p=>p.on&&p.nat);
- const cpe=nodo(d.tipo||'firewall',d.st.host||d.marca||'FortiGate',[d.st.mod,d.st.ver&&(d.st.so||'FortiOS')+' '+d.st.ver,...loops.slice(0,2).map(i=>`${i.n} ${i.ip}`),d.as&&'AS '+d.as,nat&&'NAT en políticas',d.st.ha&&!/standalone/i.test(d.st.ha)&&'HA: '+d.st.ha],{r:'cpe'});
+ const loops=Object.values(F).filter(i=>i.type=='loopback'&&i.ip),nat=d.nat||d.pol.some(p=>p.on&&p.nat);
+ const cpe=nodo(d.tipo||'firewall',d.st.host||d.marca||'FortiGate',[d.st.mod,d.st.ver&&(d.st.so||'FortiOS')+' '+d.st.ver,...loops.slice(0,2).map(i=>`${i.n} ${i.ip}`),d.as&&'AS '+d.as,nat&&(d.marca?'NAT de salida':'NAT en políticas'),d.st.ha&&!/standalone/i.test(d.st.ha)&&'HA: '+d.st.ha],{r:'cpe'});
  const vecinos=[...d.bgp.map(b=>({ip:b.ip,t:`BGP AS ${b.as}${b.ok?'':' ('+b.e+')'}`})),...d.ospf.filter(o=>o.ip).map(o=>({ip:o.ip,t:`OSPF ${o.e}`}))];
  const proto=ip=>vecinos.filter(v=>v.ip==ip).map(v=>(v.ok=true,v.t));
  const op=v=>v.n?operador(v.n):porIP(v.ip),esSw=t=>/^(switch|pe|nucleo|agregacion|acceso)$/.test(t);
@@ -415,7 +415,7 @@ function construir(d,max){
   else if(cab[base])padre=cab[base];
   else if(d.marca&&Object.keys(cab).some(p=>toca({port:p},i)))padre=cab[Object.keys(cab).find(p=>toca({port:p},i))];
   else if(ll=d.lldp.find(v=>!v.u&&toca(v,i)&&esSw(tipoL(v)))){ll.u=true;const o=op(ll);padre=cab[base]=nodo(o?o.t:'switch',o?o.n:ll.n||'Switch',[...(o?o.d:[]),ll.ip,ll.rp&&'Puerto '+ll.rp,ll.desc&&ll.desc.slice(0,60)],{r:'sw',p:cpe.id});cab[ll.port]=padre;padre.ip=ll.ip;padre.mac=ll.mac;une(cpe,padre,[ll.port,vel(F[ll.port]||i)].filter(Boolean).join(' · '),caida(i)?'down':'')}
-  const nr=nodo('red',i.al||i.n,[i.ip&&i.c==null?'Máscara sin leer':i.red?i.red.t:'Interfaz sin IP leída',i.ip&&'Gateway '+i.ip,(i.vlan||i.vid)&&'VLAN '+(i.vlan||i.vid),i.vir&&`${i.vir.p||'HSRP/VRRP'} ${i.vir.ip} (${i.vir.e})`,i.vdom&&i.vdom!='root'&&'VDOM '+i.vdom],{r:'red',p:padre.id});
+  const nr=nodo('red',i.al||i.n,[i.ip&&i.c==null?'Máscara sin leer':i.red?i.red.t:'Interfaz sin IP leída',i.ip&&'Gateway '+i.ip,(i.vlan||i.vid)&&'VLAN '+(i.vlan||i.vid),...(i.rg?(([a,b])=>a.replace(/\d+$/,'')==b.replace(/\d+$/,'')?[`DHCP .${a.split('.')[3]} a .${b.split('.')[3]}`]:['DHCP desde '+a,'hasta '+b])(i.rg.split(' a ')):[]),i.pts&&i.pts.length&&`Puertos ${i.pts.length>2?`${i.pts[0]} y ${i.pts.length-1} más`:i.pts.join(', ')}`,i.vir&&`${i.vir.p||'HSRP/VRRP'} ${i.vir.ip} (${i.vir.e})`,i.vdom&&i.vdom!='root'&&'VDOM '+i.vdom],{r:'red',p:padre.id});
   i.nodo=nr;une(padre,nr,padre==cpe?[puerto(i),!i.vlan&&vel(i)].filter(Boolean).join(' · '):i.n,caida(i)?'down':'');
   // Equipos de la red
   const H={},h=ip=>H[ip]=H[ip]||{ip};
@@ -515,7 +515,7 @@ function dibujo(final){
  el('rect',{x:x0,y:y0,width:w,height:h,fill:'#fff'},s);
  el('rect',{x:x0+6,y:y0+6,width:w-12,height:h-12,fill:'none',stroke:'#111','stroke-width':1.2},s);
  el('text',{x:x0+w/2,y:y0+48,'text-anchor':'middle','font-size':26,'font-weight':700,fill:'#000'},s,(titulo||'Topología lógica').toUpperCase());
- el('text',{x:x0+w/2,y:y0+68,'text-anchor':'middle','font-size':12,fill:'#374151'},s,[titulo&&'Topología lógica',f].filter(Boolean).join(' · '));
+ el('text',{x:x0+w/2,y:y0+68,'text-anchor':'middle','font-size':12,fill:'#374151'},s,[(titulo||PLAN)&&(PLAN?'Topología planificada':'Topología lógica'),f].filter(Boolean).join(' · '));
  const by=Object.fromEntries(ns.map(n=>[n.id,n])),et=[];
  for(const l of S.links){const a=by[l.a],b=by[l.b];if(!a||!b)continue;const c=camino(l,a,b),[co,da]=KD[l.k]||KD[''],on=!final&&sel==l.id,g=el('g',final?{}:{'data-l':l.id},s);
   if(!final)el('path',{d:c.d,fill:'none',stroke:'#fff','stroke-width':14,'stroke-opacity':0,'pointer-events':'stroke'},g);
@@ -660,7 +660,7 @@ $('un').onclick=()=>modo(false,'Elige el primer equipo.');
 $('ds').onclick=()=>modo(true,'Elige la línea que quieres quitar, o los dos equipos que une.');
 $('bp').onclick=()=>{
  if(!confirm('¿Borrar el proyecto? Se eliminan el dibujo, el texto pegado y los datos del cliente. No se puede deshacer.'))return;
- S={nodes:[],links:[]};D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';for(const i of ['iing','isvc','idir','iobs'])$(i).value='';DET=null;elegidas={};$('ca').value=$('cd').value='';DIF=null;verCmp();verDetalle();panel();ajustar();
+ S={nodes:[],links:[]};PLAN=false;D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';for(const i of ['iing','isvc','idir','iobs'])$(i).value='';DET=null;elegidas={};$('ca').value=$('cd').value='';DIF=null;verCmp();verDetalle();panel();ajustar();
  try{sessionStorage.removeItem('topologia')}catch(e){}
  nota('Proyecto borrado de este navegador. Los archivos que hayas descargado no se eliminan.')};
 function botones(){const c=!S.nodes.length&&!$('ca').value&&!$('cd').value;$('gj').disabled=c;$('bp').disabled=c&&!$('txt').value&&!$('cli').value}
@@ -677,13 +677,13 @@ const xml=()=>{const d=dibujo(true);return{...d,t:new XMLSerializer().serializeT
 $('svg').onclick=()=>bajar(new Blob([xml().t],{type:'image/svg+xml'}),nombre('svg'));
 $('png').onclick=()=>{const {t,w,h}=xml(),u=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})),i=new Image(),mal=()=>{URL.revokeObjectURL(u);nota('No se pudo crear el PNG. Prueba con SVG.',true)};
  i.onload=()=>{const k=Math.min(2,8000/w,8000/h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?bajar(b,nombre('png')):mal(),'image/png')};i.onerror=mal;i.src=u};
-const proyecto=()=>({v:1,mar:$('mar').value,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links,inf:Object.fromEntries(['iing','isvc','idir','iobs'].map(i=>[i,$(i).value])),det:DET,ant:$('ca').value.slice(0,3e6),cmp:DIF});
+const proyecto=()=>({v:1,plan:PLAN,mar:$('mar').value,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links,inf:Object.fromEntries(['iing','isvc','idir','iobs'].map(i=>[i,$(i).value])),det:DET,ant:$('ca').value.slice(0,3e6),cmp:DIF});
 function abrir(p){
  if(!p||!Array.isArray(p.nodes)||!Array.isArray(p.links))throw 0;
  const s=(x,n)=>String(x??'').slice(0,n),f=x=>Number.isFinite(x)?x:0,ids={},nodes=p.nodes.slice(0,2000).map(n=>{const id='n'+seq++;ids[n.id]=id;return{id,t:Object.hasOwn(T,n.t)?n.t:'equipo',n:s(n.n,n.t=='texto'?300:80),d:(Array.isArray(n.d)?n.d:[]).slice(0,n.t=='lista'?1000:10).map(x=>s(x,120)),x:f(n.x),y:f(n.y),q:!!n.q,...(n.r?{r:s(n.r,8)}:{}),p0:n.p}});
  nodes.forEach(n=>{if(ids[n.p0])n.p=ids[n.p0];delete n.p0});
  const links=p.links.filter(l=>ids[l.a]&&ids[l.b]).map(l=>({id:'l'+seq++,a:ids[l.a],b:ids[l.b],l:s(l.l,200),k:Object.hasOwn(KD,l.k)?l.k:'',...(Number.isFinite(l.gx)&&Number.isFinite(l.gy)?{gx:l.gx,gy:l.gy}:{})}));
- S={nodes,links};$('cli').value=s(p.cli,60);$('mar').value=MARCAS.CMDS[p.mar]?p.mar:'fortinet';verComandos();if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;for(const i of ['iing','isvc','idir','iobs'])$(i).value=s(p.inf&&p.inf[i],i=='iobs'?3000:80);DET=detalleDe(p.det);$('ca').value=s(p.ant,3e6);$('cd').value='';DIF=COMPARAR.deArchivo(p.cmp);verCmp();panel();ajustar();verDetalle();
+ S={nodes,links};PLAN=p.plan===true;$('cli').value=s(p.cli,60);$('mar').value=MARCAS.CMDS[p.mar]?p.mar:'fortinet';verComandos();if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;for(const i of ['iing','isvc','idir','iobs'])$(i).value=s(p.inf&&p.inf[i],i=='iobs'?3000:80);DET=detalleDe(p.det);$('ca').value=s(p.ant,3e6);$('cd').value='';DIF=COMPARAR.deArchivo(p.cmp);verCmp();panel();ajustar();verDetalle();
 }
 $('gj').onclick=()=>{bajar(new Blob([JSON.stringify(proyecto())],{type:'application/json'}),nombre('json'));tocado=false};
 $('aj').onclick=()=>$('fj').click();
@@ -691,7 +691,7 @@ $('fj').onchange=async()=>{const f=$('fj').files[0];$('fj').value='';if(!f||(toc
 
 // ---------- Tablas con el detalle ----------
 // Lo que conviene revisar, según los comandos pegados
-function revisar(d){const o=[],hay=k=>d.sec[k];
+function revisar(d){const o=[],hay=k=>d.sec[k];if(d.plan)return o;
  for(const w of [...new Set(d.est.filter(r=>r.dst=='0.0.0.0/0').map(r=>r.dev))]){const i=d.ifs[w]||{},p=d.ifs[i.par]||{};if(i.st=='down'||p.st=='down'||i.off)o.push(`La interfaz ${w}, con ruta por defecto, está caída.`)}
  if((hay('route')||hay('db'))&&!d.rt.some(r=>r.dst=='0.0.0.0/0'&&r.act))o.push('No hay ruta por defecto activa.');
  for(const v of Object.values(d.vpn))if(v.tot!==undefined&&v.up<v.tot)o.push(d.marca?`Túnel ${v.n}${v.al?' ('+v.al+')':''} caído.`:v.up?`VPN ${v.n}: ${v.up} de ${v.tot} selectores activos.`:`VPN ${v.n} caída.`);
@@ -713,21 +713,21 @@ function tablas(d){
   // Las columnas sin ningún dato no se muestran
   const v=cab.map((_,j)=>f.some(c=>c[j]!==undefined&&c[j]!==''&&c[j]!==null&&c[j]!==false)),s=c=>c.filter((_,j)=>v[j]).map(z=>z||z===0?String(z):'');m.tab.push({t,c:s(cab),f:f.map(s),ab:!!ab})};
  // Resumen
- const vp=Object.values(d.vpn).filter(v=>v.tot!==undefined),ifi=Object.values(d.ifs).filter(i=>i.fis),re=[['Equipo',d.st.host],['Modelo',d.st.mod],[d.st.so||'FortiOS',d.st.ver],['HA',d.st.ha],['Encendido',d.perf.up],['CPU',d.perf.cpu!==undefined&&d.perf.cpu+'%'],['Memoria',d.perf.mem&&d.perf.mem+'%'],['Sesiones',d.perf.ses],['Puertos activos',ifi.length&&`${ifi.filter(i=>i.st=='up').length} de ${ifi.length}`],['Rutas activas',d.rt.length&&d.rt.filter(r=>r.act).length],['IP en ARP',d.arp.length],['Clientes DHCP',d.dhcp.length],['VPN activas',vp.length&&`${vp.filter(v=>v.up).length} de ${vp.length}`],['BGP establecidos',d.bgp.length&&`${d.bgp.filter(b=>b.ok).length} de ${d.bgp.length}`],['Políticas',d.pol.length]].filter(q=>q[1]);
+ const vp=Object.values(d.vpn).filter(v=>v.tot!==undefined),ifi=Object.values(d.ifs).filter(i=>i.fis),re=[['Estado',d.plan&&'Planificado, sin instalar'],['Equipo',d.st.host],['Modelo',d.st.mod],[d.st.so||'FortiOS',d.st.ver],['HA',d.st.ha],['Encendido',d.perf.up],['CPU',d.perf.cpu!==undefined&&d.perf.cpu+'%'],['Memoria',d.perf.mem&&d.perf.mem+'%'],['Sesiones',d.perf.ses],['Puertos activos',ifi.length&&`${ifi.filter(i=>i.st=='up').length} de ${ifi.length}`],['Rutas activas',d.rt.length&&d.rt.filter(r=>r.act).length],['IP en ARP',d.arp.length],['Clientes DHCP',d.dhcp.length],['VPN activas',vp.length&&`${vp.filter(v=>v.up).length} de ${vp.length}`],['BGP establecidos',!d.plan&&d.bgp.length&&`${d.bgp.filter(b=>b.ok).length} de ${d.bgp.length}`],['Políticas',d.pol.length]].filter(q=>q[1]);
  m.res=re.map(q=>[q[0],String(q[1])]);
  const nom=ip=>(d.dhcp.find(z=>z.ip==ip)||{}).h,op=x=>{const e=x&&operador(x);return e&&e.n!=x?e.n:''};
  tb('Pruebas de ping',['Destino','Enviados','Recibidos','Pérdida','Mín. ms','Prom. ms','Máx. ms'],d.ping.map(p=>[p.h,p.tx,p.rx,p.p+'%',p.min,p.avg,p.max]),1);
  for(const t of d.trz)tb('Traceroute a '+t.h,['Salto','IP','Tiempos ms'],t.l.map(q=>[q.n,q.ip,q.ms]),1);
  tb('Tabla ARP',['IP','MAC','Interfaz','Puerto','Red','Nombre'],d.arp.map(a=>[a.ip,a.mac,a.i,a.pu,(d.ifs[a.i]||{}).al,nom(a.ip)]),1);
  tb(d.marca=='Cisco'?'Vecinos CDP y LLDP':'Vecinos LLDP',['Puerto','Equipo','Reconocido como','IP','Puerto remoto','MAC','Descripción'],d.lldp.map(v=>[v.port,v.n,op(v.n),v.ip,v.rp,v.mac,v.desc]));
- tb('Interfaces',['Interfaz','Alias','IP','VLAN','Puerto','Rol','Modo','VDOM','Estado','Velocidad'],Object.values(d.ifs).filter(i=>i.ip||i.fis||i.vlan).map(i=>[i.n,i.al,i.ip&&(i.c==null?i.ip:`${i.ip}/${i.c}`),i.vlan||i.vid||i.acc,i.par,i.role,i.mode,i.vdom,i.off?'deshabilitada':i.st,i.vel]));
+ tb('Interfaces',['Interfaz','Alias','IP','VLAN','Puerto','Rol','Modo','VDOM','DHCP','Puertos','Estado','Velocidad'],Object.values(d.ifs).filter(i=>i.ip||i.fis||i.vlan||d.plan).map(i=>[i.n,i.al,i.ip&&(i.c==null?i.ip:`${i.ip}/${i.c}`),i.vlan||i.vid||i.acc,i.par,i.role,i.mode,i.vdom,i.rg,i.pts&&i.pts.join(', '),i.off?'deshabilitada':i.st,i.vel]));
  tb('Detalle de puertos',['Puerto','Enlace','Velocidad','Dúplex','MAC','Errores'],d.nic.map(n=>[n.p,n.link,n.vel,n.dup,n.mac,n.err]));
  tb('Rutas',['Código','Destino','Gateway','Interfaz','Distancia','Estado'],d.rt.map(r=>[r.cod,r.dst,r.gw,r.dev,r.dist,r.act?'Activa':'Inactiva']));
  tb('Rutas estáticas configuradas',['Destino','Gateway','Interfaz','Distancia'],d.est.map(r=>[r.dst,r.gw,r.dev,r.dist]));
  tb('Rutas por política',['ID','Entrada','Origen','Destino','Salida','Gateway'],d.pbr.map(p=>[p.id,p.iif,p.src.join(', '),p.dst.join(', '),p.oif,p.gw]));
  tb('SD-WAN',['Interfaz','Gateway','Estado','Pérdida','Latencia ms'],Object.entries(d.sd).map(([k,x])=>[k,x.gw,x.e&&(x.e=='alive'?'Activo':'Caído'),x.loss,x.lat]));
  tb(d.marca?'Túneles':'VPN IPsec',['Túnel','Descripción','Tipo','Peer','Estado','Selectores activos','Redes'],Object.values(d.vpn).map(v=>[v.n,v.al,v.tipo,v.peer,v.tot!==undefined&&(v.up?'Activo':'Caído'),!d.marca&&v.tot!==undefined&&`${v.up} de ${v.tot}`,v.redes.join(', ')]));
- tb('Vecinos BGP',['Vecino','AS','Estado'],d.bgp.map(b=>[b.ip,b.as,b.ok?'Establecido':b.e]));
+ tb('Vecinos BGP',['Vecino','AS','Estado'],d.bgp.map(b=>[b.ip,b.as,d.plan?'Planificado':b.ok?'Establecido':b.e]));
  tb('Vecinos OSPF',['Router ID','IP','Interfaz','Estado'],d.ospf.map(x=>[x.id,x.ip,x.i,x.e]));
  if(d.vir)tb('HSRP y VRRP',['Interfaz','Grupo','Estado','IP virtual'],d.vir.map(v=>[v.i,v.g,v.e,v.ip]));
  tb('Clientes DHCP',['IP','MAC','Nombre','Interfaz','En ARP'],d.dhcp.map(x=>[x.ip,x.mac,x.h,x.i,d.arp.length&&(d.arp.some(a=>a.ip==x.ip)?'Sí':'No')]));
@@ -804,13 +804,32 @@ function analizar(){
  if(!ks.some(k=>!/^(perf|status|cpu|mem)$/.test(k))){tablas(D);$('tablas').scrollIntoView({block:'nearest'});return nota('No hay datos para dibujar la topología, pero abajo está el detalle de lo que enviaste.'+(S.nodes.length?' El dibujo anterior se conserva.':''))}
  const x=construir(D,Math.max(0,Math.min(60,Math.floor(+$('max').value)||0)));
  if(x.nodes.length<2)return tablas(D),nota('No hay datos suficientes para dibujar. Incluye al menos '+['int','route'].map(k=>`"${NOM[k]}"`).join(' y ')+'.',true);
- S={nodes:x.nodes,links:x.links};sel=null;une=null;hist=[];tocado=false;ordenar();panel();ajustar();tablas(D);
+ S={nodes:x.nodes,links:x.links};PLAN=false;sel=null;une=null;hist=[];tocado=false;ordenar();panel();ajustar();tablas(D);
  // Comando presente pero sin datos leídos: puede estar vacío o tener otro formato
  const vac={arp:D.arp,lldp:D.lldp,dhcp:D.dhcp,vpn:Object.keys(D.vpn),bgp:D.bgp,ospf:D.ospf,fsw:D.fsw,ap:D.ap,sta:D.sta,pol:D.pol,pbr:D.pbr,static:D.est,perf:Object.keys(D.perf),sdm:Object.keys(D.sd),sdhc:Object.keys(D.sd),...D.vac},sin=ks.filter(k=>vac[k]&&!vac[k].length),falta=['int','arp','route'].filter(k=>!ks.includes(k)&&!(k=='route'&&ks.includes('db'))&&!(k=='int'&&ks.includes('ipb'))),q=S.nodes.filter(n=>n.q).length;
  nota([`Dibujo listo con ${ks.length} comandos.`,cam&&`Se reconoció la salida de un equipo ${MARCAS.NOMBRE[mar]}.`,q&&`${q} equipos marcados con "?" tienen un tipo supuesto: selecciónalos para corregirlo. La marca no sale en la imagen.`,falta.length&&'Para completar el dibujo falta: '+falta.map(nom).join(', ')+'.',sin.length&&'Sin datos en: '+sin.map(nom).join(', ')+'.','El detalle de cada comando está debajo del dibujo.',...x.info].filter(Boolean).join('\n'));
  $('msg').scrollIntoView({block:'start'});
 }
 $('an').onclick=analizar;
+// ---------- Dibujo de lo planificado en el generador ----------
+function planificar(p){
+ const mar=MARCAS.CMDS[p.marca]?p.marca:'fortinet',F=mar=='fortinet',co=n=>F||!n?n||'':MARCAS.corto(n,mar);
+ $('mar').value=mar;verComandos();
+ // Un proyecto anterior no debe mezclarse con este cliente
+ for(const i of ['iing','isvc','idir','iobs','ca','cd'])$(i).value='';DIF=null;verCmp();
+ const d={plan:true,...(F?{}:{marca:MARCAS.NOMBRE[mar],tipo:'router'}),sec:{},st:{mod:p.mod,host:p.host},ifs:{},arp:[],rt:[],est:[],lldp:[],dhcp:[],vpn:{},bgp:p.bgp.map(b=>({...b,ok:true})),as:p.as,ospf:[],sd:{},fsw:[],ap:[],nic:[],pbr:[],sta:[],perf:{},ping:[],trz:[],otros:[],nat:p.nat,
+  pol:p.pol?[{id:'',n:'ANY-ANY',de:'any',a:'any',src:'all',dst:'all',srv:'ALL',acc:'accept',nat:p.nat,on:true}]:[]};
+ for(const i of p.ifs){const n=co(i.n);d.ifs[n]={...i,n,par:i.par&&co(i.par),pts:i.pts&&i.pts.map(co),mem:[]}}
+ const rI=Object.values(d.ifs).filter(i=>i.ip).map(i=>[i.n,red(i.ip,i.c)]);
+ d.est=p.est.map(r=>({...r,dev:co(r.dev)||(rI.find(q=>dentro(r.gw,q[1]))||[])[0]||''}));
+ const m=Math.min(...d.est.filter(r=>r.dst=='0.0.0.0/0').map(r=>+r.dist));d.rt=d.est.map(r=>({...r,cod:'S',act:r.dst!='0.0.0.0/0'||+r.dist==m}));
+ if(p.fl){d.flink='fortilink';for(let j=1;j<=p.fl;j++)d.fsw.push({n:'Switch '+j,sn:'',ok:true,i:'fortilink'})}
+ const x=construir(d,8);
+ S={nodes:x.nodes,links:x.links};PLAN=true;sel=null;une=null;hist=[];tocado=false;$('cli').value=(p.host||'').slice(0,60);
+ // Las VLAN sin IP también son parte del diseño
+ ordenar();panel();ajustar();d.rt=[];d.fsw=[];tablas(d);
+ const sin=p.ifs.filter(i=>i.sin).map(i=>i.al||i.n);
+ nota(['Dibujo de lo planificado en el generador. No viene de un equipo instalado.',sin.length&&`VLAN sin IP, no se dibujan: ${sin.join(', ')}.`,'Después de instalar, pega la salida del equipo para dibujar lo que quedó funcionando.',...x.info.filter(t=>!/^No se detect/.test(t))].filter(Boolean).join('\n'))}
 // Lista de la red: se guarda en este navegador hasta que se quite
 $('redc').onclick=()=>$('redf').click();
 $('redf').onchange=async()=>{const f=$('redf').files[0];$('redf').value='';if(!f)return;
@@ -945,7 +964,10 @@ end
 `;
 {const h=new Date();$('fec').value=new Date(h-h.getTimezoneOffset()*6e4).toISOString().slice(0,10);
  partesInforme();let b=null;try{b=JSON.parse(sessionStorage.getItem('topologia'))}catch(e){}
- try{b&&(b.nodes.length||b.ant||b.cmp)?abrir(b):ajustar()}catch(e){ajustar()}}
+ try{b&&(b.nodes.length||b.ant||b.cmp)?abrir(b):ajustar()}catch(e){ajustar()}
+ // Datos enviados desde el generador
+ let p=null;try{p=JSON.parse(sessionStorage.getItem('plan'));sessionStorage.removeItem('plan')}catch(e){}
+ if(p)try{planificar(p)}catch(e){nota('No se pudo dibujar lo enviado desde el generador.',true)}}
 </script>
 <script>/* Borra el perfil con claves que guardaba la ventana retirada */try{localStorage.removeItem('perfil-seguridad');sessionStorage.removeItem('perfil-seguridad')}catch(e){}</script>
 </body>

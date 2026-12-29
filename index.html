@@ -229,7 +229,7 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 <pre id="step"></pre>
 <div id="info"></div>
 <div id="warn"></div>
-<div class="term"><div class="vistas" id="vistas"><button type="button" data-p="out" class="on">Configuración</button><button type="button" data-p="resw">Resumen</button><button type="button" data-p="verw">Verificación</button></div><div class="bar"><span>FortiOS CLI</span><button id="cp">Copiar configuración</button><button id="dl">Descargar .txt</button></div><pre id="out"></pre><div id="resw" class="pane" hidden><dl id="res"></dl></div><div id="verw" class="pane" hidden><button type="button" id="vc">Copiar verificación</button><pre id="ver"></pre></div></div>
+<div class="term"><div class="vistas" id="vistas"><button type="button" data-p="out" class="on">Configuración</button><button type="button" data-p="resw">Resumen</button><button type="button" data-p="verw">Verificación</button></div><div class="bar"><span>FortiOS CLI</span><button id="cp">Copiar configuración</button><button id="dl">Descargar .txt</button><button type="button" id="vt" disabled>Ver en topología</button></div><pre id="out"></pre><div id="resw" class="pane" hidden><dl id="res"></dl></div><div id="verw" class="pane" hidden><button type="button" id="vc">Copiar verificación</button><pre id="ver"></pre></div></div>
 </section>
 </main>
 <main id="prod" hidden>
@@ -742,7 +742,7 @@ try{const t=localStorage.getItem('tema');if(t)R.dataset.theme=t}catch(e){}
 $('theme').onclick=()=>{const d=R.dataset.theme?R.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;R.dataset.theme=d?'light':'dark';try{localStorage.setItem('tema',R.dataset.theme)}catch(e){}};
 let timer;
 const sync=()=>{const bad=$('cp').disabled,ok=$('msg').textContent=='Configuración copiada.';
- const falta=bad&&$('msg').dataset.k=='falta';
+ const falta=bad&&$('msg').dataset.k=='falta';$('vt').disabled=bad;
  $('badge').textContent=falta?'Completa los datos':bad?'Revisar errores':'Listo para copiar';$('badge').className=falta?'falta':bad?'bad':'';
  $('msg').className=ok?'good':falta?'falta':'';
  clearTimeout(timer);$('cp').textContent=ok?'✓ Copiado':'Copiar configuración';$('cp').classList.toggle('done',ok);
@@ -1170,6 +1170,30 @@ return{gen,analizar,vaciar:()=>items=[]};
 const inicial=foto();
 listar();
 {let b=null;try{b=JSON.parse(sessionStorage.getItem('borrador'))}catch(e){}b?aplicar(b):gen()}
+</script>
+<script>
+// Topología de lo planificado: envía direccionamiento y rutas, nunca usuarios ni claves
+function planTopologia(){
+ const F=vendor=='fortinet',{L,W}=parcialAhora(),wm=v('wm'),ifs=[],est=[],D0=F?'10':vendor=='cisco'?'1':'60',P=p=>F?p:canon(p)||p,sw=F?{acc:{},trk:{}}:puertosLan();
+ const fis=id=>[...Object.keys(sw.acc).filter(p=>sw.acc[p]==id),...Object.keys(sw.trk).filter(p=>sw.trk[p].includes(id))];
+ const auto=(ip,c)=>{const x=num(ip),n=net(x,c),up=n.last-x>=x-n.first;return[str(up?x+1:n.first),str(up?n.last:x-1)]},salto=(ip,c,gw)=>{const x=num(ip),n=net(x,c);return gw||str(x==n.first?n.first+1:n.first)};
+ const vlanDe=(p,id)=>F||!esSvi(p)?{par:p,vlan:String(+id)}:{vid:String(+id),pts:fis(+id)};
+ const wp=P(v('wp')),lp=P(v('lp'));
+ if(W){const id=v('vlan'),n=id?(F?'WAN-INTERNET':`${wp}.${+id}`):wp,c=+v('wmask');ifs.push({n,role:'wan',mode:wm,...(id?{par:wp,vlan:String(+id)}:{}),...(wm=='static'?{ip:v('wip'),c}:{})});
+  if(wm!='static')est.push({dst:'0.0.0.0/0',dev:n,dist:D0});else if(!$('bgp').checked||$('sr').checked)est.push({dst:'0.0.0.0/0',dev:n,gw:salto(v('wip'),c,v('gw')),dist:D0})}
+ if(L){const c=+v('lmask'),r=v('dh')=='on'?(([a,b])=>[v('ds')||a,v('de')||b])(auto(v('lip'),c)):null;ifs.push({n:lp,al:'LAN',role:'lan',mode:'static',ip:v('lip'),c,rg:r&&r.join(' a '),...(!F&&esSvi(lp)?{vid:String(idSvi(lp)),pts:fis(idSvi(lp))}:{})})}
+ if($('lo').checked&&v('oip'))ifs.push({n:F?'LOOPBACK':vendor=='cisco'?'Loopback0':'LoopBack0',type:'loopback',ip:v('oip'),c:+v('omask')});
+ for(const f of filas('vl')){const g=k=>val(f,k),p=P(g('port'))||lp,id=+g('id'),c=+g('m'),nm=g('n')||'VLAN'+g('id');ifs.push({n:F?nm:esSvi(p)?(vendor=='cisco'?'Vlan':'Vlanif')+id:`${p}.${id}`,al:nm,role:'lan',...vlanDe(p,id),...(g('ip')?{ip:g('ip'),c,mode:'static',rg:g('dh')=='on'?auto(g('ip'),c).join(' a '):null}:{sin:1}),vdom:F&&g('vd')||''})}
+ for(const f of filas('hl')){const g=k=>val(f,k),c=+g('m'),r=auto(g('ip'),c);ifs.push({n:P(g('n')),role:'lan',mode:'static',ip:g('ip'),c,rg:`${g('a')||r[0]} a ${g('b')||r[1]}`,vdom:F&&g('vd')||''})}
+ for(const f of filas('al')){const g=k=>val(f,k),p=P(g('port')),id=g('id'),c=+g('m'),n=id?(F?g('n')||'WAN'+id:`${p}.${+id}`):p;ifs.push({n,al:F?'':g('n'),role:'wan',mode:g('mo'),...(id?{par:p,vlan:String(+id)}:{}),...(g('mo')=='static'?{ip:g('ip'),c}:{}),vdom:F&&g('vd')||''});est.push({dst:'0.0.0.0/0',dev:n,gw:g('mo')=='static'?salto(g('ip'),c,g('gw')):'',dist:vendor=='huawei'?String(+g('di')>10?50+ +g('di'):60):g('di')})}
+ for(const f of filas('rl')){const g=k=>val(f,k),[ip,m]=g('dst').split(/[\s\/]+/),c=/^\d{1,2}$/.test(m)?+m:[...Array(33).keys()].find(n=>mask(n)==m);est.push({dst:`${str(net(num(ip),c).n)}/${c}`,gw:g('gw'),dev:F?g('dev')||lp:'',dist:g('di')||D0})}
+ const pol=F&&$('pol').checked&&L&&W,fl=F&&$('fl').checked;
+ return{marca:vendor,mod:$('model').selectedOptions[0].text,host:v('host'),ifs,est,nat:$('nat').checked&&(!F||pol),pol,fl:fl?(v('fls')=='dos'&&lista(v('flp')).length>1?2:1):0,
+  ...($('bgp').checked?{as:v('as'),bgp:v('nb').split('\n').map(l=>l.split(',').map(z=>z.trim())).filter(l=>l[0]).map(l=>({ip:l[0],as:l[1]}))}:{bgp:[]})}}
+$('vt').onclick=()=>{
+ // Otra pestaña: aquí se conservan el formulario y las claves escritas
+ try{sessionStorage.setItem('plan',JSON.stringify(planTopologia()))}catch(e){return $('msg').textContent='El navegador no permitió pasar los datos a la topología.'}
+ const w=window.open('topologia.html');if(w)sessionStorage.removeItem('plan');else{sessionStorage.removeItem('plan');$('msg').textContent='El navegador bloqueó la pestaña nueva. Permite las ventanas emergentes de esta página y vuelve a intentarlo.'}};
 </script>
 <script>/* Borra el perfil con claves que guardaba la ventana retirada */try{localStorage.removeItem('perfil-seguridad');sessionStorage.removeItem('perfil-seguridad')}catch(e){}</script>
 </body>
