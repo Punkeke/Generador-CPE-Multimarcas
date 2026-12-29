@@ -23,6 +23,7 @@ button,a.b{cursor:pointer;font-weight:600;text-decoration:none}button:hover:enab
 button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
 :is(input,select,textarea,button,a,summary):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sub{margin:10px 0 0;padding:10px 12px;box-shadow:none;background:var(--field)}.sub summary{font-weight:600}
 .cmd{flex-direction:row;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer}.cmd input{flex:none;margin-top:3px;accent-color:var(--ac)}.cmd code{color:var(--tx);overflow-wrap:anywhere}.cmd span{display:block}
 .cmd .av{color:var(--wa)}h3{margin:12px 0 2px;font-size:.85rem}.nota{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
 #msg{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--inl);background:var(--in);margin:0 0 14px}#msg.bad{border-color:var(--ac);background:var(--er)}#msg:empty{display:none}
@@ -65,7 +66,9 @@ table.cmp{table-layout:fixed;min-width:520px}.cmp :is(td,th){overflow-wrap:anywh
 <label>Fecha<input id="fec" type="date"></label></div></section>
 <details open><summary>2. Comandos para el equipo</summary>
 <label style="margin-top:10px">Marca<select id="mar"><option value="fortinet">FortiGate</option><option value="cisco">Cisco (IOS, IOS XE, NX-OS)</option><option value="huawei">Huawei (VRP)</option></select></label>
-<div id="cmds"></div>
+<label style="margin-top:10px">Qué necesitas ver<select id="perf"></select></label>
+<p class="nota" id="pern"></p>
+<details class="sub" id="cmdd"><summary id="cmdn"></summary><div id="cmds"></div></details>
 <div class="fila"><button type="button" id="cc">Copiar comandos</button></div>
 <p class="nota" id="cn" role="status"></p>
 </details>
@@ -75,13 +78,18 @@ table.cmp{table-layout:fixed;min-width:520px}.cmp :is(td,th){overflow-wrap:anywh
 <div class="fila"><button type="button" id="redc">Cargar red</button><button type="button" id="redq" hidden>Quitar red</button><button type="button" id="pesq" hidden>Olvidar PE y modelos</button><input type="file" id="redf" accept=".csv,text/csv" hidden></div>
 </details>
 <section class="panel"><h2>3. Salida del equipo</h2>
-<label>Pega todo junto, incluidas las líneas con los comandos. Un equipo a la vez<textarea id="txt" rows="12" spellcheck="false" placeholder="FGT # get system status&#10;Version: FortiGate-60F v7.2.5…"></textarea></label>
-<div class="fila"><button type="button" id="an" class="pri">Dibujar topología</button><button type="button" id="ej">Ver ejemplo</button></div>
-<div class="fila"><button type="button" id="co">Completar con un equipo vecino</button></div>
-<p class="nota">Para obtener nombres y modelos: después de dibujar, reemplaza el texto por la salida de un switch o router vecino y pulsa "Completar". En Cisco basta con "show version", "show ip interface brief" y "show cdp neighbors detail".</p>
+<label>Pega todo junto, incluidas las líneas con los comandos<textarea id="txt" rows="12" spellcheck="false" placeholder="FGT # get system status&#10;Version: FortiGate-60F v7.2.5…"></textarea></label>
+<div class="fila"><button type="button" id="an" class="pri">Dibujar topología</button><button type="button" id="ej" title="Carga datos simulados y los dibuja">Probar con un ejemplo</button></div>
+<label id="eqb" style="margin-top:12px" hidden>Equipo a dibujar<select id="eqs"></select></label>
 <div class="g2" style="margin-top:12px"><label>Equipos de cada red<select id="max"><option value="">Todos con icono, sin límite</option><option value="8">Agrupar en listas si son más de 8</option></select></label></div>
 <p class="nota">Todo se procesa en este navegador. Las claves que aparezcan en el texto se ocultan al dibujar.</p>
 </section>
+<details id="vecp"><summary>4. Agregar modelos desde un equipo vecino (opcional)</summary>
+<p class="nota">Un switch o router de la red conoce el nombre y modelo de los equipos conectados a él. Pega aquí su salida después de dibujar; el dibujo se conserva. Puedes pegar varios equipos juntos.</p>
+<p class="nota">Cisco: <code>show version</code>, <code>show ip interface brief</code> y <code>show cdp neighbors detail</code>.<br>Huawei: <code>display version</code>, <code>display ip interface brief</code> y <code>display lldp neighbor</code>.</p>
+<label>Salida del equipo vecino<textarea id="tve" rows="7" spellcheck="false" placeholder="SWITCH#show version"></textarea></label>
+<div class="fila"><button type="button" id="co">Agregar modelos</button></div>
+</details>
 </div>
 <div>
 <div id="msg" role="status"></div>
@@ -153,19 +161,30 @@ const CMDF=[['Recomendados',[
  ['ping','execute ping 8.8.8.8','Pérdida y latencia hacia internet'],
  ['trz','execute traceroute 8.8.8.8','Saltos hasta internet']]]];
 let CMD=CMDF;
+// Perfiles: qué comandos agrega cada uno a los recomendados. "todo" marca el resto, menos los que piden datos o muestran claves
+const PERF={fortinet:[['Básico',[]],['Con VPN o rutas dinámicas',['static','bgp','ospf']],['Con SD-WAN',['static','bgp','sdhc','sdm','pbr']],['Con FortiSwitch o WiFi',['fsw','ap','sta']],['Completo','todo']],
+ cisco:[['Básico',[]],['Con VPN o rutas dinámicas',['static','bgp','ospf','cry','vrrp']],['Es un switch',['pst','vlan','mac']],['Completo','todo']],
+ huawei:[['Básico',[]],['Con VPN o rutas dinámicas',['static','bgp','ospf','ike','vrrp']],['Es un switch',['pvl','mac']],['Completo','todo']]};
+const FUERA=['nic','tun'],todosC=()=>CMD.flatMap(g=>g[1]),deP=p=>todosC().filter(c=>!FUERA.includes(c[0])&&(p=='todo'||c[3]||p.includes(c[0]))).map(c=>c[0]);
+function verPerfil(){const m=todosC().filter(c=>$('c_'+c[0]).checked).map(c=>c[0]),l=PERF[$('mar').value],i=l.findIndex(p=>String(deP(p[1]))==String(m));
+ $('perf').replaceChildren(...l.map((p,j)=>new Option(p[0],j)),...(i<0?[new Option('Personalizado','x')]:[]));$('perf').value=i<0?'x':i;
+ $('cmdn').textContent=`Ver o elegir los comandos (${m.length})`;$('pern').textContent=i>=0&&l[i][1]=='todo'&&$('mar').value=='fortinet'?'No incluye "deviceinfo nic", que pide los puertos, ni "vpn tunnel list", que muestra claves. Puedes marcarlos en la lista.':''}
 function verComandos(){CMD=MARCAS.CMDS[$('mar').value]||CMDF;$('cmds').replaceChildren();$('cn').textContent=$('mar').value=='fortinet'?'Si el equipo usa VDOM, entra primero al VDOM que quieres dibujar.':'Se agrega un comando al inicio para que la salida no se corte por páginas.';
 for(const [t,l] of CMD){const h=document.createElement('h3');h.textContent=t;$('cmds').append(h);
  for(const [k,c,d,on,av] of l){const lb=document.createElement('label'),i=document.createElement('input'),s=document.createElement('div'),co=document.createElement('code'),sp=document.createElement('span');
   lb.className='cmd';i.type='checkbox';i.id='c_'+k;i.checked=!!on;co.textContent=c;sp.textContent=d;s.append(co,sp);
   if(av){const w=document.createElement('span');w.className='av';w.textContent='⚠ '+av;s.append(w)}
   lb.append(i,s);$('cmds').append(lb);
-  if(k=='nic'){const p=document.createElement('input');p.id='nicp';p.placeholder='Puertos, ej. wan1, internal1';p.setAttribute('aria-label','Puertos para deviceinfo nic');p.oninput=()=>i.checked=!!p.value.trim();$('cmds').append(p)}
- }}}
+  if(k=='nic'){const p=document.createElement('input');p.id='nicp';p.placeholder='Puertos, ej. wan1, internal1';p.setAttribute('aria-label','Puertos para deviceinfo nic');p.oninput=()=>{i.checked=!!p.value.trim();verPerfil()};$('cmds').append(p)}
+ }}
+ verPerfil()}
+$('cmds').addEventListener('change',e=>{if(e.target.type=='checkbox')verPerfil()});
+$('perf').onchange=()=>{const p=PERF[$('mar').value][$('perf').value];if(!p)return;const l=deP(p[1]);for(const c of todosC())$('c_'+c[0]).checked=l.includes(c[0]);$('cn').textContent='';verPerfil()};
 verComandos();$('mar').onchange=()=>{verComandos();guardarSesion()};
 const comandos=()=>CMD.flatMap(g=>g[1]).filter(c=>$('c_'+c[0]).checked).flatMap(c=>c[0]=='nic'?$('nicp').value.split(/[\s,;]+/).filter(p=>/^[\w.\-\/]+$/.test(p)).map(p=>c[1]+' '+p):[c[1]]);
 const conPausa=l=>{const p=MARCAS.PAUSA[$('mar').value];return p?[p,...l]:l};
 $('cc').onclick=async()=>{const l=comandos(),falta=$('c_nic')&&$('c_nic').checked&&!l.some(x=>x.includes('deviceinfo'));
- if(falta){$('cn').textContent='Indica los puertos para "deviceinfo nic", o desmárcalo.';return $('nicp').focus()}
+ if(falta){$('cn').textContent='Indica los puertos para "deviceinfo nic", o desmárcalo.';$('cmdd').open=true;return $('nicp').focus()}
  if(!l.length)return $('cn').textContent='Marca al menos un comando.';
  let ok=true;try{await navigator.clipboard.writeText(conPausa(l).join('\n')+'\n')}catch(e){const t=document.createElement('textarea');t.value=conPausa(l).join('\n')+'\n';document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
  $('cn').textContent=ok?`✓ ${l.length} comandos copiados. Pégalos en la consola del equipo.`:'No se pudo copiar. Comandos: '+l.join(' | ')};
@@ -181,6 +200,22 @@ const dentro=(ip,r)=>{const n=num(ip);return n!==null&&r&&n>=r.n&&n<=r.b};
 const RE_CMD=[['perf',/^get sys\w* perf\w* stat/],['status',/^get sys\w* stat/],['phys',/^get sys\w* int\w* phy/],['int',/^show (full-configuration )?sys\w* int/],['arp',/^(get sys\w* arp|diag\w* ip arp)/],['db',/^get router info routing-table data/],['route',/^get router info routing-table/],['lldp',/^diag\w* lldp ?rx/],['dhcp',/^exec\w* dhcp lease/],['vpn',/^get vpn ipsec tunnel sum/],['static',/^show (full-configuration )?router static/],['bgp',/^get router info bgp/],['ospf',/^get router info ospf/],['sdhc',/^diag\w* sys (sdwan|virtual-wan-link) health/],['sdm',/^diag\w* sys (sdwan|virtual-wan-link) member/],['fsw',/^exec\w* switch-controller get-conn/],['ap',/^get wireless-controller wtp/],['pol',/^show (full-configuration )?firewall policy/],['nic',/^diag\w* hardware deviceinfo nic/],['pbr',/^diag\w* firewall proute/],['sta',/^(diag|exec)\w* wireless-controller wlac -c sta/],['tun',/^diag\w* vpn tunnel/],['dev',/^diag\w* user(-device-store)? device (memory )?list/]];
 // Si faltan las líneas de comando, se reconoce cada bloque por su contenido
 const RE_INI=[['dev',/^\s*device_info\s*$/],['perf',/^CPU states:/],['status',/^Version: Forti/],['phys',/^\s*==\s*\[/],['int',/^config system interface/],['arp',/^Address\s+Age/],['route',/^(Codes: K|Routing table for VRF)/],['static',/^config router static/],['pol',/^config firewall policy/],['vpn',/^'.+' \S+:\d+\s+selectors/],['bgp',/^BGP router identifier/],['fsw',/^(Managed-devices in|FortiLink interface)/],['tun',/^list all ipsec tunnel/],['pbr',/^list route policy info/],['sdhc',/^Health Check\(/],['ap',/^WTP: /],['sta',/^\s*vf=\d+ wtp=/],['sdm',/^Member\(\d+\):/]];
+// Registros que anteponen fecha y hora a cada línea: se quitan solo si están en la mayoría
+const HORA=/^\s?[\[(<]?(?:(?:\d{4}[-\/.]\d\d?[-\/.]\d\d?|\d\d?[-\/.]\d\d?[-\/.]\d{2,4}|[A-Z][a-z]{2} [ \d]\d)[ T,]+)?\d\d:\d\d:\d\d(?:[.,:]\d+)?Z?[\])>]?(?:[:|]| -)?(?: |\t|$)/;
+const sinHora=t=>{const l=t.split(/\r*\n/),n=l.filter(x=>x.trim());return n.length>2&&n.filter(x=>HORA.test(x)).length>n.length*.6?l.map(x=>x.replace(HORA,'')).join('\n'):t};
+// Separa los equipos y VDOM que vengan en un mismo texto: [{n:nombre, vd:VDOM, t:texto}]
+function equipos(t,mar){
+ if(mar!='fortinet')return MARCAS.equipos(t,mar);
+ const g={},T=t.split(/\r*\n/),pon=(h,v,l)=>{((g[h]=g[h]||{})[v]=g[h][v]||[]).push(l)},P=/^(\S+?)((?: \([^)]*\))*) [#$] ?((?:get|show|diag\w*|exec\w*) .+)$/,limpio=l=>l.replace(/\x1b\[[0-9;]*[A-Za-z]/g,'').replace(/^--More--[ \r\x08]*/,''),con=T.some(l=>P.test(limpio(l)));let h='',v='';
+ T.forEach((l,i)=>{const x=limpio(l),m=x.match(P);
+  if(m&&RE_CMD.some(r=>r[1].test(m[3].trim()))){h=m[1];v=((m[2].match(/\(([^)]*)\)$/)||[])[1]||'').trim();if(/^(global|Interim)$/i.test(v))v=''}
+  // Sin el nombre antes de cada comando, un equipo nuevo empieza en su "Version: Forti…"
+  else if(!con&&/^Version: Forti/.test(x)){const n=T.slice(i,i+40).map(z=>z.match(/^Hostname:\s*(\S+)/)).find(Boolean);if(n)h=n[1]}
+  pon(h,v,l)});
+ const ini=g['']&&g['']['']||[];if(Object.keys(g).length>1)delete g[''];
+ const o=Object.keys(g).flatMap((h,i)=>{const c=(i?[]:h?ini:[]).concat(g[h]['']||[]),vs=Object.keys(g[h]).filter(Boolean);return vs.length?vs.map(vd=>({n:h,vd,t:c.concat(g[h][vd]).join('\n')})):[{n:h,t:c.join('\n')}]});
+ return o.length>1?o:[{...o[0],t}]}
+const nomEq=e=>e.n+(e.vd?` · VDOM ${e.vd}`:'');
 const ocultar=t=>t.replace(/(\bkey=\d+ )[0-9a-f]+/gi,'$1[oculta]').replace(/\bENC \S+/g,'ENC [oculta]').replace(/^(\s*set (?:\S*passw(?:or)?d\S*|psksecret|passphrase|\S*secret\S*|auth-pwd|priv-pwd|ppk-secret) )(?!ENC ).+$/gim,'$1[oculta]');
 function secciones(t){
  const s={},nic=[],otros=[];let k='',par='';
@@ -872,7 +907,7 @@ $('ipdf').onclick=()=>{informe();const t=document.title;document.title=nombre('p
  addEventListener('afterprint',()=>{document.title=t;$('informe').replaceChildren()},{once:true});print()};
 for(const i of ['iing','isvc','idir','iobs'])$(i).oninput=()=>guardarSesion();
 // ---------- Comparar antes y después ----------
-const limpio=t=>{const m=MARCAS.marca(t)||$('mar').value;return m=='fortinet'?ocultar(t):MARCAS.ocultar(t)},avisa=(t,e)=>{$('cm').textContent=t;$('cm').className='nota'+(e?' av':'')};
+const limpio=t=>{t=sinHora(t);const m=MARCAS.marca(t)||$('mar').value;return m=='fortinet'?ocultar(t):MARCAS.ocultar(t)},avisa=(t,e)=>{$('cm').textContent=t;$('cm').className='nota'+(e?' av':'')};
 function verCmp(){botones();const o=$('cres');o.replaceChildren();if(DIF)COMPARAR.ver(DIF,o);partesInforme()}
 const pega=(i,t)=>{$(i).value=limpio(t);DIF=null;verCmp();guardarSesion()};
 for(const i of ['ca','cd']){$(i).onchange=()=>pega(i,$(i).value);
@@ -881,16 +916,23 @@ for(const i of ['ca','cd']){$(i).onchange=()=>pega(i,$(i).value);
 $('cf').onchange=async()=>{const f=$('cf').files[0],i=$('cf').dataset.i;$('cf').value='';if(!f)return;if(f.size>5e6)return avisa('El archivo supera los 5 MB.',true);const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1252').decode(b)}pega(i,t);avisa(`${f.name} cargado en "${i=='ca'?'Antes':'Después'}".`)};
 $('cx').onclick=()=>{const a=limpio($('ca').value),b=limpio($('cd').value);$('ca').value=a;$('cd').value=b;
  if(!a.trim()||!b.trim())return avisa(`Falta pegar la salida de "${a.trim()?'Después':'Antes'}".`,true);
+ for(const [x,q] of [[a,'Antes'],[b,'Después']]){const e=equipos(x,MARCAS.marca(x)||$('mar').value);if(e.length>1)return avisa(`"${q}" trae ${e.length} equipos (${e.slice(0,3).map(nomEq).join(', ')}). Deja uno solo en cada lado.`,true)}
  const r=COMPARAR.comparar(a,b,$('mar').value);DIF=r.error?null:r;verCmp();guardarSesion();avisa(r.error||'Comparación lista. También puedes incluirla en el informe en PDF.',!!r.error)};
 $('cl').onclick=()=>{if(($('ca').value||$('cd').value)&&!confirm('¿Borrar las dos salidas y el resultado?'))return;$('ca').value=$('cd').value='';DIF=null;verCmp();guardarSesion();avisa('')};
+let eqVe='',eqT='';
 function analizar(){
- if(tocado&&S.nodes.length&&!confirm('¿Volver a dibujar? Se perderán los cambios hechos a mano.'))return;
- let t=$('txt').value;const mar=MARCAS.marca(t)||$('mar').value,cam=mar!=$('mar').value;
+ if(tocado&&S.nodes.length&&!confirm('¿Volver a dibujar? Se perderán los cambios hechos a mano.')){$('eqs').value=eqVe;return}
+ let t=sinHora($('txt').value);const mar=MARCAS.marca(t)||$('mar').value,cam=mar!=$('mar').value;
  t=mar=='fortinet'?ocultar(t):MARCAS.ocultar(t);$('txt').value=t;
- if(!t.trim())return nota('Pega primero la salida del equipo, o usa "Ver ejemplo".',true);
+ if(!t.trim())return nota('Pega primero la salida del equipo, o usa "Probar con un ejemplo".',true);
  if(cam){$('mar').value=mar;verComandos()}
  const NOM=Object.fromEntries(CMD.flatMap(g=>g[1]).map(c=>[c[0],c[1]])),nom=k=>NOM[k]||{ipb:'IP de interfaces',des:'descripciones',pst:'estado de puertos',vlan:'VLAN',mac:'tabla MAC',dhcp:'DHCP'}[k]||k;
- D=leer(t,mar);const ks=Object.keys(D.sec);
+ const EQ=equipos(t,mar),i0=t==eqT?Math.max(0,EQ.findIndex(e=>nomEq(e)==$('eqs').value)):0,eq=EQ[i0];eqT=t;
+ $('eqb').hidden=EQ.length<2;$('eqs').replaceChildren(...EQ.map(e=>new Option(nomEq(e),nomEq(e))));$('eqs').value=eqVe=nomEq(eq);
+ D=leer(eq.t,mar);if(EQ.length>1&&!D.st.host)D.st.host=eq.n;
+ // "show system interface" pedido en global trae las interfaces de todos los VDOM
+ if(eq.vd)for(const k in D.ifs)if(D.ifs[k].vdom&&D.ifs[k].vdom!=eq.vd)delete D.ifs[k];
+ const ks=Object.keys(D.sec);
  const pru=D.ping.length+D.trz.length+D.otros.length;
  if(!ks.length&&!pru)return nota('No se reconoció ningún comando. Copia la salida incluyendo las líneas con los comandos.',true);
  if(!ks.some(k=>!/^(perf|status|cpu|mem)$/.test(k))){tablas(D);$('tablas').scrollIntoView({block:'nearest'});return nota('No hay datos para dibujar la topología, pero abajo está el detalle de lo que enviaste.'+(S.nodes.length?' El dibujo anterior se conserva.':''))}
@@ -899,29 +941,34 @@ function analizar(){
  S={nodes:x.nodes,links:x.links};PLAN=false;sel=null;une=null;hist=[];tocado=false;ordenar();panel();ajustar();tablas(D);
  // Comando presente pero sin datos leídos: puede estar vacío o tener otro formato
  const vac={arp:D.arp,lldp:D.lldp,dhcp:D.dhcp,vpn:Object.keys(D.vpn),bgp:D.bgp,ospf:D.ospf,fsw:D.fsw,ap:D.ap,sta:D.sta,dev:D.dev||[],pol:D.pol,pbr:D.pbr,static:D.est,perf:Object.keys(D.perf),sdm:Object.keys(D.sd),sdhc:Object.keys(D.sd),...D.vac},mal=D.mal||[],sin=ks.filter(k=>vac[k]&&!vac[k].length&&!mal.includes(k)),falta=['int','arp','route'].filter(k=>!ks.includes(k)&&!(k=='route'&&ks.includes('db'))&&!(k=='int'&&ks.includes('ipb'))),q=S.nodes.filter(n=>n.q).length;
- nota([`Dibujo listo con ${ks.length} comandos.`,cam&&`Se reconoció la salida de un equipo ${MARCAS.NOMBRE[mar]}.`,q&&`${q} equipos marcados con "?" tienen un tipo supuesto: selecciónalos para corregirlo. La marca no sale en la imagen.`,falta.length&&'Para completar el dibujo falta: '+falta.map(nom).join(', ')+'.',sin.length&&'Sin datos en: '+sin.map(nom).join(', ')+'.',...S.nodes.filter(n=>n.r=='isp'&&n.t=='pe'&&n.q&&!pe(n.n)).map(n=>`${n.d.find(z=>z.startsWith('Gateway '))||'El gateway'}: es un PE (Provider Edge), pero la salida no dice cuál. Haz clic derecho en él para ${RED?'elegirlo de la red':'ponerle nombre, ej. PE5-ABC'}${n.d.some(z=>MAC.test(z))?'; después se reconocerá solo por su MAC':''}.`),mal.length&&`El equipo no aceptó: ${mal.map(nom).join(', ')}.${mal.some(k=>/^diag/.test(nom(k)))?' Normalmente es porque la cuenta no tiene permiso para comandos "diagnose". Pídelo a quien administra el equipo o repite ese comando con otra cuenta.':''}`,'El detalle de cada comando está debajo del dibujo.',...x.info].filter(Boolean).join('\n'));
+ nota([`Dibujo listo con ${ks.length} comandos.`,EQ.length>1&&`El texto trae ${EQ.length} equipos: se dibujó ${nomEq(eq)}. Elige otro en "Equipo a dibujar", en el paso 3.`,cam&&`Se reconoció la salida de un equipo ${MARCAS.NOMBRE[mar]}.`,q&&`${q} equipos marcados con "?" tienen un tipo supuesto: selecciónalos para corregirlo. La marca no sale en la imagen.`,falta.length&&'Para completar el dibujo falta: '+falta.map(nom).join(', ')+'.',sin.length&&'Sin datos en: '+sin.map(nom).join(', ')+'.',...S.nodes.filter(n=>n.r=='isp'&&n.t=='pe'&&n.q&&!pe(n.n)).map(n=>`${n.d.find(z=>z.startsWith('Gateway '))||'El gateway'}: es un PE (Provider Edge), pero la salida no dice cuál. Haz clic derecho en él para ${RED?'elegirlo de la red':'ponerle nombre, ej. PE5-ABC'}${n.d.some(z=>MAC.test(z))?'; después se reconocerá solo por su MAC':''}.`),mal.length&&`El equipo no aceptó: ${mal.map(nom).join(', ')}.${mal.some(k=>/^diag/.test(nom(k)))?' Normalmente es porque la cuenta no tiene permiso para comandos "diagnose". Pídelo a quien administra el equipo o repite ese comando con otra cuenta.':''}`,'El detalle de cada comando está debajo del dibujo.',...x.info].filter(Boolean).join('\n'));
  $('msg').scrollIntoView({block:'start'});
 }
-$('an').onclick=analizar;
+$('an').onclick=analizar;$('eqs').onchange=analizar;
 // Agrega al dibujo lo que sabe otro equipo de la red: su propio modelo y el de sus vecinos
 function completar(){
  if(!S.nodes.some(n=>n.r=='cpe'))return nota('Primero dibuja la topología del equipo principal.',true);
- let t=$('txt').value;const mar=MARCAS.marca(t)||'fortinet';t=mar=='fortinet'?ocultar(t):MARCAS.ocultar(t);
- const d=leer(t,mar),ips=Object.values(d.ifs).map(i=>i.ip).filter(Boolean),cpe=S.nodes.find(n=>n.r=='cpe'),hx=x=>{const m=String(x||'').toLowerCase().replace(/[^0-9a-f]/g,'');return m.length==12&&/^[0-9a-f.:-]+$/i.test(String(x).trim())?m.match(/../g).join(':'):''};
- if(d.st.host&&clave(d.st.host)==clave(cpe.n))return nota('Esta es la salida del equipo principal. Pega la de un equipo vecino.',true);
- if(!d.st.host&&!d.st.mod&&!d.lldp.length)return nota('No se encontró el modelo ni los vecinos en el texto pegado.',true);
+ let t=sinHora($('tve').value);if(!t.trim())return nota('Pega primero la salida del equipo vecino, en el paso 4.',true);
+ const mar=MARCAS.marca(t)||'fortinet';t=mar=='fortinet'?ocultar(t):MARCAS.ocultar(t);$('tve').value=t;
+ const res=[],L=equipos(t,mar).map(e=>completaCon(leer(e.t,mar),res)),ok=L.filter(Boolean);
+ if(ok.length)cambio(()=>{for(const f of ok)f()});if(ok.length)verInv();
+ nota([...res.map(r=>r.t),ok.length&&'Puedes volver atrás con "Deshacer".'].filter(Boolean).join('\n'),!res.some(r=>r.ok));$('msg').scrollIntoView({block:'nearest'})}
+// Devuelve la función que hace los cambios, o nada si la salida no sirve; el resultado queda en "res"
+function completaCon(d,res){const r={t:'',ok:false};res.push(r);
+ const ips=Object.values(d.ifs).map(i=>i.ip).filter(Boolean),cpe=S.nodes.find(n=>n.r=='cpe'),hx=x=>{const m=String(x||'').toLowerCase().replace(/[^0-9a-f]/g,'');return m.length==12&&/^[0-9a-f.:-]+$/i.test(String(x).trim())?m.match(/../g).join(':'):''};
+ if(d.st.host&&clave(d.st.host)==clave(cpe.n))return void(r.t=`${cpe.n} es el equipo principal del dibujo. Pega la salida de un vecino.`);
+ if(!d.st.host&&!d.st.mod&&!d.lldp.length)return void(r.t='No se encontró el modelo ni los vecinos en el texto pegado.');
+ return()=>{
  // Interfaz virtual de un switch o AP detrás de varias: la misma IP identifica al equipo
  const otros=S.nodes.filter(n=>n.r!='cpe'&&/^(isp|sw|host)$/.test(n.r)&&n.t!='lista'),yo=otros.find(n=>ips.includes(ipDe(n)))||otros.find(n=>d.st.host&&clave(n.n)==clave(d.st.host));
  const listas=S.nodes.filter(n=>n.t=='lista');let k=0,ln=0;
- cambio(()=>{
   if(yo){if(d.st.host)yo.n=d.st.host;yo.t=d.tipo||'firewall';yo.q=false;if(d.st.mod)ponMod(yo,d.st.mod,'Salida del equipo')}
   for(const v of d.lldp){const mc=v.mac||hx(v.n),nn=hx(v.n)?'':v.n||'',mod=d.marca&&v.desc&&v.desc.length<40?modelo(v.desc)||v.desc:modelo(v.plat,v.desc);
    const n=otros.find(z=>z!=yo&&(v.ip&&ipDe(z)==v.ip||mc&&macDe(z)==mc||nn&&clave(z.n)==clave(nn)));
    if(!n){if(mod)for(const l of listas)l.d=l.d.map(f=>(v.ip&&f.startsWith(v.ip+' ')||mc&&f.includes(mc))&&!f.includes(mod)?(ln++,`${f}${f.split(/\s+/).length>2?' · ':'  '}${mod}`):f);continue}
    if(nn&&n.n==T[n.t][0])n.n=nn;const tt=operador(n.n)?'':tipoMod(mod);if(tt&&n.q)n.t=tt;if(mod){n.q=false;ponMod(n,mod,`${d.marca=='Cisco'?'CDP o LLDP':'LLDP'} de ${d.st.host||'un vecino'}`);k++}
-   const pt=`${d.st.host||'Vecino'} ${v.port}`;if(!n.d.includes(pt))n.d.push(pt)}});
- verInv();
- nota([yo?`${yo.n}: ${yo.mod||'sin modelo en la salida'}.`:`${d.st.host||'El equipo'}${d.st.mod?` (${d.st.mod})`:''} no se encontró en el dibujo${ips.length?`: ninguna de sus IP (${ips.slice(0,4).join(', ')}) aparece`:'. Agrega "show ip interface brief" a la salida'}.`,`Modelos agregados a sus vecinos: ${k+ln} de ${d.lldp.length}.`,'Puedes volver atrás con "Deshacer".'].join('\n'),!yo&&!(k+ln))}
+   const pt=`${d.st.host||'Vecino'} ${v.port}`;if(!n.d.includes(pt))n.d.push(pt)}
+ r.ok=!!yo||k+ln>0;r.t=[yo?`${yo.n}: ${yo.mod||'sin modelo en la salida'}.`:`${d.st.host||'El equipo'}${d.st.mod?` (${d.st.mod})`:''} no se encontró en el dibujo${ips.length?`: ninguna de sus IP (${ips.slice(0,4).join(', ')}) aparece`:'. Agrega "show ip interface brief" a la salida'}.`,`Modelos agregados a sus vecinos: ${k+ln} de ${d.lldp.length}.`].join(' ')}}
 $('co').onclick=completar;
 // ---------- Dibujo de lo planificado en el generador ----------
 function planificar(p){
@@ -1025,17 +1072,17 @@ config system interface
 end
 FGT-DEMO # get system arp
 Address           Age(min)   Hardware Addr      Interface
-203.0.113.1       0          02:00:00:00:01:01  wan1
-198.51.100.5      1          02:00:00:00:01:02  wan2
+203.0.113.1       0          00:e0:fc:00:01:01  wan1
+198.51.100.5      1          00:e0:fc:00:01:02  wan2
 192.168.10.2      0          02:00:00:00:02:02  internal
 192.168.10.5      0          02:00:00:00:02:05  internal
 192.168.10.10     0          00:0c:29:00:02:10  internal
-192.168.10.21     3          02:00:00:00:02:21  internal
+192.168.10.21     3          00:14:22:00:02:21  internal
 192.168.10.22     1          02:00:00:00:02:22  internal
-192.168.10.30     5          02:00:00:00:02:30  internal
-10.20.0.11        0          02:00:00:00:03:11  VOZ
-10.20.0.12        0          02:00:00:00:03:12  VOZ
-10.30.0.21        0          02:00:00:00:04:21  CCTV
+192.168.10.30     5          00:17:a4:00:02:30  internal
+10.20.0.11        0          00:15:65:00:03:11  VOZ
+10.20.0.12        0          00:15:65:00:03:12  VOZ
+10.30.0.21        0          c0:56:e3:00:04:21  CCTV
 FGT-DEMO # get router info routing-table all
 Codes: K - kernel, C - connected, S - static, R - RIP, B - BGP
 Routing table for VRF=0
@@ -1051,17 +1098,45 @@ FGT-DEMO # diagnose lldprx neighbor details
 Neighbor learned on port internal1 by LLDP protocol
   Chassis ID: 02:00:00:00:02:02 (mac)
   System Name: SW-OFICINA
+  System Description: Cisco WS-C2960X-24PS-L
   System Capabilities: Bridge
   Management IP: 192.168.10.2
   Port ID: Gi0/24 (ifname)
 FGT-DEMO # execute dhcp lease-list
 internal
   IP			MAC-Address		Hostname		VCI
-  192.168.10.21		02:00:00:00:02:21	PC-VENTAS		MSFT 5.0
+  192.168.10.21		00:14:22:00:02:21	PC-VENTAS		MSFT 5.0
   192.168.10.22		02:00:00:00:02:22	NB-GERENCIA		MSFT 5.0
-  192.168.10.30		02:00:00:00:02:30	PRINTER-01
+  192.168.10.30		00:17:a4:00:02:30	PRINTER-01
 FGT-DEMO # get vpn ipsec tunnel summary
 'SEDE-SUR' 192.0.2.40:0  selectors(total,up): 1/1  rx(pkt,err): 100/0  tx(pkt,err): 100/0
+FGT-DEMO # diagnose user-device-store device memory list
+Record #1:
+  device_info
+    'ipv4_address' = '192.168.10.21'
+    'mac' = '00:14:22:00:02:21'
+    'hardware_vendor' = 'Dell'
+    'hardware_version' = 'OptiPlex 7010'
+    'os_name' = 'Windows'
+Record #2:
+  device_info
+    'ipv4_address' = '192.168.10.30'
+    'mac' = '00:17:a4:00:02:30'
+    'hardware_vendor' = 'HP'
+    'hardware_type' = 'Printer'
+    'hardware_version' = 'LaserJet M404'
+Record #3:
+  device_info
+    'ipv4_address' = '10.20.0.11'
+    'mac' = '00:15:65:00:03:11'
+    'hardware_vendor' = 'Yealink'
+    'hardware_version' = 'SIP-T46U'
+Record #4:
+  device_info
+    'ipv4_address' = '10.30.0.21'
+    'mac' = 'c0:56:e3:00:04:21'
+    'hardware_vendor' = 'Hikvision'
+    'hardware_version' = 'DS-2CD2143G0-I'
 FGT-DEMO # show router static
 config router static
     edit 1

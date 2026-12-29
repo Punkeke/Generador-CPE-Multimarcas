@@ -104,6 +104,10 @@ const equipo=x=>/\bUSG|\bASA|firewall/i.test(x)?'firewall':MSW.test(x)?'switch':
 // Un switch de capa 3 anuncia "Bridge, Router": decide el modelo y, si no se sabe, switch
 const capa=v=>{const x=`${v.desc||''} ${v.plat||''}`,c=v.cap||'';if(/\bAIR-|\bC91\d\d|\bAP\d{3}|Access Point/i.test(x)||/wlan|access-point|\bW\b/i.test(c)&&!/rout|\bR\b/i.test(c))return'WLAN';if(/phone|\bT\b/i.test(c)&&!/rout|\bR\b/i.test(c))return'Telephone';if(MSW.test(x))return'Bridge';if(MRO.test(x))return'Router';return/bridge|switch|\bB\b/i.test(c)?'Bridge':/rout|\bR\b/i.test(c)?'Router':''};
 
+// Un mismo texto puede traer varios equipos: se separan por el nombre que antecede a cada comando
+function equipos(t,m){const g={},T=t.split(/\r*\n/);let h='',ini=[];for(const l of T){const c=l.match(LIN),n=c&&(c[1]||c[2]||c[3]);if(n&&n!=h){h=n;g[h]=g[h]||[]}(h?g[h]:ini).push(l)}
+ const k=Object.keys(g);return k.length<2?[{n:k[0]||'',t}]:k.map((n,i)=>({n,t:(i?[]:ini).concat(g[n]).join('\n')}))}
+
 function leer(t,m,solo){
  const s=secciones(t,m);if(solo)for(const k in s)if(!solo.includes(k))delete s[k];
  const C=m=='cisco',d={marca:C?'Cisco':'Huawei',sec:s,st:{},ifs:{},arp:[],rt:[],est:[],lldp:[],dhcp:[],vpn:{},bgp:[],ospf:[],sd:{},fsw:[],ap:[],pol:[],nic:[],pbr:[],sta:[],perf:{},ping:[],trz:[],otros:[],mac:[],vir:[],av:[],vac:{},hosts:s.hosts},L=k=>s[k]||[];
@@ -418,5 +422,5 @@ System capabilities enabled     :bridge router
 Management address type  :ipv4
 Management address value :192.168.10.2
 `};
-return{CMDS,corto,marca,ocultar,leer,EJ,NOMBRE:{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'},PAUSA:{cisco:'terminal length 0',huawei:'screen-length 0 temporary'}};
+return{CMDS,corto,marca,ocultar,leer,equipos,EJ,NOMBRE:{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'},PAUSA:{cisco:'terminal length 0',huawei:'screen-length 0 temporary'}};
 })();

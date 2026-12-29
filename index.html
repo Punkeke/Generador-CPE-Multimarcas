@@ -65,6 +65,7 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
+.nt{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}body:not([data-v=cisco]) .ci{display:none}
 .tipo label{width:min(560px,100%);font-weight:600}
 .al{flex:none}#gcomp .term{max-height:32vh}#gcomp .cod{overflow-anchor:none}
 .acc{grid-column:1/-1}.acc table{width:100%;border-collapse:collapse;font-size:.9rem}.acc caption{text-align:left;font-weight:600;padding-bottom:6px}.acc th,.acc td{padding:7px 6px;border-top:1px solid var(--ln);text-align:center;font-weight:400}.acc thead th{font-size:.8rem;color:var(--mu);border-top:0}.acc th:first-child{text-align:left}.acc small{display:block;color:var(--mu)}.acc td input{display:inline-block;vertical-align:middle}.acc p{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
@@ -215,6 +216,18 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 <label class="ck"><input type="checkbox" id="rc">Redistribuir redes conectadas</label>
 <label class="ck"><input type="checkbox" id="rs">Redistribuir rutas estáticas</label>
 <label class="ck"><input type="checkbox" id="sr" checked>Mantener la ruta estática por defecto</label>
+</fieldset></details>
+<details><summary>Administración del equipo (opcional)</summary>
+<fieldset><legend>Administración</legend>
+<label class="fo">Zona horaria<select id="tz"><option value="">No cambiar</option><option value="16">Chile · FortiOS 7.4.1 o anterior</option><option value="&quot;America/Santiago&quot;">Chile · FortiOS 7.4.2 o posterior</option></select></label>
+<label class="ci">Zona horaria<select id="tzc"><option value="">No cambiar</option><option value="cl">Chile, con horario de verano</option></select></label>
+<label class="ci">Servidor NTP (hora automática)<input id="ntp"></label>
+<label class="fo">Usuario administrador<input id="adu" value="admin" maxlength="35"></label>
+<label class="ck">IP o redes que pueden administrar el equipo, una por línea<textarea id="adr" rows="3" placeholder="ej. 192.0.2.0/24"></textarea></label>
+<label>Servidor de monitoreo SNMP<input id="sns"></label>
+<label>Comunidad SNMP<input id="snc" type="password" autocomplete="new-password"></label>
+<label class="fo">IP de FortiManager<input id="fmg"></label>
+<p class="nt fo">SNMP y FGFM vienen permitidos en la LAN. Si el cliente no los usa, desactívalos en "Acceso y política".</p>
 </fieldset></details>
 <fieldset><legend>Acceso y política</legend>
 <div class="acc fo"><table><caption>Protocolos permitidos (allowaccess)</caption><thead><tr><th scope="col">Protocolo</th><th scope="col">LAN y loopback</th><th scope="col">WAN</th></tr></thead><tbody id="ac"></tbody></table>
@@ -412,6 +425,8 @@ for(const m in M)$('model').add(new Option('FortiGate '+m,m));
 const num=s=>{const p=s.split('.');return p.length==4&&p.every(x=>/^\d{1,3}$/.test(x)&&+x<256)?p.reduce((a,x)=>a*256+ +x,0):null};
 const str=n=>[24,16,8,0].map(b=>Math.floor(n/2**b)%256).join('.');
 const mask=c=>str(2**32-2**(32-c));
+// Redes 0, 127 y desde 224: loopback interno, multicast y reservadas
+const reservada=s=>/^(0|127|22[4-9]|2[3-5]\d)\./.test(String(s).trim().replace(/^0+(?=\d)/,''));
 const net=(ip,c)=>{const z=2**(32-c),n=ip-ip%z;return{n,first:n+1,last:n+z-2,b:n+z-1}};
 for(const id of ['wmask','lmask'])for(let c=30;c>=22;c--)$(id).add(new Option(`/${c}  ${mask(c)}`,c));
 $('lmask').value=29;
@@ -467,6 +482,30 @@ function validarPuertos(E,hasL,hasW){
  const sw=puertosLan(E),fis=Object.keys(usados).map(k=>k.split('.')[0]);
  for(const p of [...Object.keys(sw.acc),...Object.keys(sw.trk)])if(fis.includes(p))E(`El puerto ${p} no puede ser puerto de LAN y a la vez WAN o interfaz con IP.`);
 }
+// Líneas "IP" o "IP/máscara" autorizadas para administrar: {ok:[{n,c}],mal:[texto]}
+function autorizadas(){const ok=[],mal=[];for(const l of v('adr').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean)){const [ip,m='32',...z]=l.split(/[\/\s]+/),x=num(ip),c=/^\d{1,2}$/.test(m)?+m:[...Array(33).keys()].find(n=>mask(n)==m);
+ if(x===null||c===undefined||c<1||c>32||z.length||reservada(ip))mal.push(l);else{const n=net(x,c).n;if(!ok.some(q=>q.n==n&&q.c==c))ok.push({n,c})}}return{ok,mal}}
+function validarAdmin(E){const {ok,mal}=autorizadas(),F=vendor=='fortinet';
+ if(mal.length)E(`Administración: ${mal.join(', ')} no es una IP o red válida (ej. 192.0.2.0/24).`,'adr');
+ if(F&&ok.length>10)E('Administración: FortiGate admite hasta 10 IP o redes autorizadas.','adr');
+ if(F&&ok.length&&!/^[\w.@-]+$/.test(v('adu')))E('Administración: usuario administrador inválido.','adu');
+ for(const [i,t] of [['sns','Servidor SNMP'],...(F?[['fmg','FortiManager']]:[]),...(vendor=='cisco'?[['ntp','Servidor NTP']]:[])])if(v(i)&&(num(v(i))===null||reservada(v(i))))E(`${t}: IP inválida.`,i);
+ if(v('snc')&&!v('sns'))E('SNMP: indica el servidor de monitoreo.','sns');
+ if(v('sns')&&!v('snc'))E('SNMP: indica la comunidad.','snc');
+ if(/[\s"'\\?]/.test(v('snc')))E('Comunidad SNMP: no uses espacios, comillas, "\\" ni "?".','snc')}
+// Va al final: limitar el acceso puede cortar la sesión de quien pega la configuración
+function adminForti(){const {ok}=autorizadas(),o=[];
+ if(v('tz'))o.push('config system global',`    set timezone ${v('tz')}`,'end','');
+ if(v('sns'))o.push('config system snmp sysinfo','    set status enable','end','config system snmp community','    edit 1',`        set name "${v('snc')}"`,'        config hosts','            edit 1',`                set ip ${v('sns')} 255.255.255.255`,'            next','        end','    next','end','');
+ if(v('fmg'))o.push('config system central-management','    set type fortimanager',`    set fmg "${v('fmg')}"`,'end','');
+ if(ok.length)o.push('config system admin',`    edit "${v('adu')}"`,...ok.map((q,i)=>`        set trusthost${i+1} ${str(q.n)} ${mask(q.c)}`),'    next','end','');
+ return o}
+function adminOtros(C){const {ok}=autorizadas(),o=[],q=C?'!':'#',w=c=>str(2**(32-c)-1);
+ if(C&&v('tzc'))o.push('clock timezone CLT -4 0','clock summer-time CLST recurring 1 Sun Sep 0:00 1 Sun Apr 0:00');
+ if(C&&v('ntp'))o.push(`ntp server ${v('ntp')}`);
+ if(v('sns'))o.push(...(C?['ip access-list standard SNMP-MONITOREO',` permit ${v('sns')}`,'!',`snmp-server community ${v('snc')} RO SNMP-MONITOREO`,'!']:['acl number 2002',` rule 5 permit source ${v('sns')} 0`,'#','snmp-agent','snmp-agent sys-info version v2c',`snmp-agent community read cipher ${v('snc')} acl 2002`,'#']));
+ if(ok.length)o.push(...(C?['ip access-list standard ADMINISTRACION',...ok.map(z=>` permit ${str(z.n)}${z.c==32?'':' '+w(z.c)}`),'!','line vty 0 15',' access-class ADMINISTRACION in','!']:['acl number 2001',...ok.map((z,i)=>` rule ${5*(i+1)} permit source ${str(z.n)} ${z.c==32?'0':w(z.c)}`),'#','user-interface vty 0 4',' acl 2001 inbound','#']));
+ return o.length?[q,...o]:o}
 function ports(){[$('wp').value,$('lp').value]=M[v('model')]}
 function gen(){
  const wm=v('wm');
@@ -482,7 +521,7 @@ function gen(){
  const E=(m,...els)=>{els=els.map(e=>typeof e=='string'?$(e):e);
   if(els.length&&els.every(e=>!e.value.trim()))els.forEach(e=>{e.dataset.falta='';falta.push(campo(e))});
   else{err.push(m);els.forEach(e=>e.setAttribute('aria-invalid','true'))}};
- const host=(s,n,nombre,el)=>{const x=num(s);if(x===null)E(nombre+': IP inválida.',el);else if(x<n.first||x>n.last)E(`${nombre}: ${s} no es un host válido (${str(n.first)} a ${str(n.last)}).`,el);return x};
+ const host=(s,n,nombre,el)=>{const x=num(s);if(x===null)E(nombre+': IP inválida.',el);else if(reservada(s))E(`${nombre}: ${s} no se puede asignar a un equipo.`,el);else if(x<n.first||x>n.last)E(`${nombre}: ${s} no es un host válido (${str(n.first)} a ${str(n.last)}).`,el);return x};
  const safe=(s,nombre,el)=>{if(/["\\\n]/.test(s))E(nombre+': no uses comillas ni barra invertida.',el);return s};
  const wp=safe(v('wp'),'Puerto WAN','wp'),lp=safe(v('lp'),'Interfaz LAN','lp'),vlan=v('vlan');
  const name=v('host').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^\w.-]/g,'');
@@ -497,7 +536,7 @@ function gen(){
   if(ip===null)E('IP WAN inválida.','wip');
   else{const n=net(ip,wc);host(v('wip'),n,'IP WAN','wip');
    gw=v('gw')||str(ip==n.first?n.first+1:n.first);
-   if(host(gw,n,'Gateway','gw')===ip)E('El gateway no puede ser igual a la IP WAN.','gw');}
+   if(!reservada(v('wip'))&&host(gw,n,'Gateway','gw')===ip)E('El gateway no puede ser igual a la IP WAN.','gw');}
  }
  const lip=num(v('lip'));let ln,ds,de;
  if(!hasL){}
@@ -516,6 +555,7 @@ function gen(){
  if($('lo').checked&&!lo)E('Loopback: indica la IP.','oip');
  if(lo){const x=num(v('oip'));
   if(x===null)E('IP Loopback inválida.','oip');
+  else if(reservada(v('oip')))E(`IP Loopback: ${v('oip')} no se puede asignar a un equipo.`,'oip');
   else{const n=net(x,oc);
    if(oc<31)host(v('oip'),n,'IP Loopback','oip');
    if(ln&&n.n<=ln.b&&ln.n<=n.b)E('La Loopback se superpone con la subred LAN.','oip');}}
@@ -527,6 +567,9 @@ function gen(){
  if(ln)nets.push(ln);
  if(lo&&num(v('oip'))!==null)nets.push(net(num(v('oip')),oc));
  if(wm=='static'&&num(v('wip'))!==null)nets.push(net(num(v('wip')),wc));
+ if(hasW&&wm=='static'&&num(v('wip'))!==null){const w=net(num(v('wip')),wc),pisa=n=>w.n<=n.b&&n.n<=w.b;
+  if(ln&&pisa(ln))E(`La WAN y la LAN se superponen: ${str(w.n)}/${wc} y ${str(ln.n)}/${lc}. Deben ser redes distintas.`,'wip','lip');
+  if(lo&&num(v('oip'))!==null&&pisa(net(num(v('oip')),oc)))E('La Loopback se superpone con la red WAN.','oip')}
  if(vlan)seen.add(wp+':'+ +vlan);
  $('vl').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.dataset.k!='di'&&e.value.trim()))return;
@@ -685,7 +728,9 @@ if(hasW){
   o.push('config global',...G,'end','');
   for(const n in B)o.push('config vdom',`edit ${n}`,...body(n),'end','');
  }else o.push(...del,...G,...body('root'));
- if(vendor!='fortinet')validarPuertos(E,hasL,hasW);
+ if(vendor=='fortinet'){const a=adminForti();if(a.length)o.push(...(vds.length?['config global',...a,'end','']:a))}
+ else validarPuertos(E,hasL,hasW);
+ validarAdmin(E);
  const bad=err.length+falta.length>0;
  $('msg').dataset.k=err.length?'err':falta.length?'falta':'';
  $('msg').textContent=[...new Set(err),...(falta.length?['Completa los datos: '+[...new Set(falta)].join(', ')+'.']:[])].join('\n');
@@ -844,7 +889,7 @@ function otros(){
   if($('rc').checked)o.push(pad+(C?'redistribute connected':'import-route direct'));
   if($('rs').checked)o.push(pad+(C?'redistribute static':'import-route static'));
  }
- o.push(C?'end':'return');
+ o.push(...adminOtros(C),C?'end':'return');
  if($('sv').checked)o.push(...(C?['write memory']:['save','y']));
  return o.join('\n');
 }
@@ -881,6 +926,12 @@ function avisos(){
   if(L&&!tiene('l','https','ssh','http','telnet').length)a.push('No se podrá administrar el equipo desde la LAN: activa HTTPS o SSH.');
  }
  if(F&&$('fl').checked){a.push('FortiLink: el switch debe estar de fábrica. Al administrarlo, el FortiGate lo reinicia y reemplaza su configuración.');if($('flq').checked)a.push(`Los puertos ${v('flp')} dejarán de funcionar como LAN.`);if(!filas('vl').some(f=>val(f,'port')=='fortilink'))a.push('Para dar red a los puertos del switch, agrega una VLAN adicional con el puerto "fortilink".')}
+ {const {ok}=autorizadas(),x=num(v('lip')),n=x===null?null:net(x,+v('lmask'));
+  if(ok.length){a.push(`${F?`El usuario ${v('adu')}`:'El acceso por SSH o Telnet'} solo funcionará desde ${ok.map(q=>`${str(q.n)}/${q.c}`).join(', ')}. Confirma que tu propia IP esté incluida.`);
+   if(L&&n&&!ok.some(q=>{const z=net(q.n,q.c);return z.n<=n.n&&n.b<=z.b}))a.push('La LAN del cliente no está completa entre las IP autorizadas: desde ahí no se podrá administrar.');
+   if(F)a.push('Los demás usuarios administradores del equipo no quedan limitados. Si todos lo están, el equipo tampoco responderá ping desde otras IP.');
+   if(C)a.push('La administración web de Cisco no queda limitada por esta lista.')}
+  if(F&&v('sns')&&!['l','w'].some(z=>permite(z).some(q=>q[0]=='snmp')))a.push('SNMP configurado, pero no está permitido en ninguna interfaz: actívalo en "Acceso y política".')}
  const nat=$('nat').checked&&(!F||pol);
  if($('nat').checked&&!nat)a.push('NAT marcado, pero esta configuración no crea la política: no se aplicará.');
  if(!F&&nat&&!(redes.length&&(W||filas('al').length)))a.push('NAT marcado, pero faltan la LAN o la WAN: no se aplicará.');
@@ -909,6 +960,7 @@ function resumen(){
  if(F&&$('fl').checked)o.push(['FortiLink',`Puertos: ${v('flp')}\nAutorización ${$('fla').checked?'automática':'manual'}`]);
  o.push(['NAT',$('nat').checked?'Sí':'No']);
  if(F)for(const [z,n,x] of [['l','Acceso LAN',L||$('lo').checked],['w','Acceso WAN',W||filas('al').length]])if(x)o.push([n,`Permitido: ${permite(z).map(a=>a[1]).join(', ')||'nada'}\nNo permitido: ${permite(z,false).map(a=>a[1]).join(', ')||'nada'}`]);
+ {const q=autorizadas().ok,x=[F&&v('tz')&&'Hora de Chile',!F&&vendor=='cisco'&&v('tzc')&&'Hora de Chile',vendor=='cisco'&&v('ntp')&&`NTP ${v('ntp')}`,q.length&&`Acceso desde ${q.map(z=>`${str(z.n)}/${z.c}`).join(', ')}`,v('sns')&&`SNMP hacia ${v('sns')}`,F&&v('fmg')&&`FortiManager ${v('fmg')}`].filter(Boolean);if(x.length)o.push(['Administración',x.join('\n')])}
  if(F)o.push(['Política',$('pol').checked&&L&&W?'ANY-ANY':'No se modifica']);
  return o;
 }
@@ -931,7 +983,7 @@ function verificacion(){
 }
 // ---------- Plantillas y borrador (sin claves) ----------
 let aplicando=false;
-const CAMPOS=[...$('f').querySelectorAll('[id]')].filter(e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!['pp','ts','tn'].includes(e.id)).map(e=>e.id);
+const CAMPOS=[...$('f').querySelectorAll('[id]')].filter(e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!['pp','snc','ts','tn'].includes(e.id)).map(e=>e.id);
 const LISTAS={vl:'add',hl:'addh',al:'addw',rl:'addr'};
 function foto(){
  const c={};CAMPOS.forEach(i=>c[i]=$(i).type=='checkbox'?$(i).checked:$(i).value);
@@ -944,7 +996,9 @@ function aplicar(x){
  aplicando=true;
  try{
   for(const k in LISTAS)$(k).replaceChildren();
-  marca(x.v);$('pp').value='';
+  marca(x.v);$('pp').value=$('snc').value='';
+  // Plantillas anteriores a la sección Administración
+  if(x.c&&!('adr' in x.c))for(const i of ['tz','tzc','ntp','adu','adr','sns','fmg'])$(i).value=inicial.c[i];
   if(x.c&&!('fl' in x.c))$('fl').checked=false;
   // Plantillas anteriores a la lista de protocolos
   if(x.c&&'mw' in x.c)for(const [k,,,l,w] of ACC){$('al-'+k).checked=!!l||(!!x.c.ins&&/^(http|telnet)$/.test(k));$('aw-'+k).checked=!!w||(!!x.c.mw&&/^(https|ssh)$/.test(k))}
@@ -967,11 +1021,11 @@ $('te').onclick=()=>{const n=$('ts').value,t=leer();if(!n||!confirm(`¿Eliminar 
 // ---------- Borrado rápido ----------
 let previo=null;
 function borrar(que,fn){
- previo={f:foto(),nb:$('nb').value,pp:$('pp').value};
+ previo={f:foto(),nb:$('nb').value,pp:$('pp').value,snc:$('snc').value};
  fn();$('bd').hidden=false;$('bn').textContent=que+' Si fue un error, usa Deshacer.';
 }
 $('bt').onclick=()=>borrar('Datos borrados.',()=>{const c={...inicial.c};delete c.wp;delete c.lp;c.model=v('model');aplicar({v:vendor,c})});
-$('bd').onclick=()=>{const p=previo;if(!p)return;aplicar(p.f);$('nb').value=p.nb;$('pp').value=p.pp;gen();previo=null;$('bd').hidden=true;$('bn').textContent='Datos recuperados.'};
+$('bd').onclick=()=>{const p=previo;if(!p)return;aplicar(p.f);$('nb').value=p.nb;$('pp').value=p.pp;$('snc').value=p.snc;gen();previo=null;$('bd').hidden=true;$('bn').textContent='Datos recuperados.'};
 $('f').addEventListener('input',()=>{previo=null;$('bd').hidden=true;$('bn').textContent=''});
 // Un botón por sección; en las listas quita todas las filas
 for(const sec of $('f').querySelectorAll(':scope>fieldset,:scope>details')){
@@ -980,12 +1034,15 @@ for(const sec of $('f').querySelectorAll(':scope>fieldset,:scope>details')){
  b.type='button';b.className='bs';b.textContent='Borrar';b.setAttribute('aria-label','Borrar '+nom);
  b.onclick=()=>borrar(`${nom}: datos borrados.`,()=>{
   sec.querySelectorAll('[id]').forEach(e=>{
-   if(e.id in LISTAS)e.replaceChildren();else if(e.id=='pp')e.value='';
+   if(e.id in LISTAS)e.replaceChildren();else if(e.id=='pp'||e.id=='snc')e.value='';
    else if(CAMPOS.includes(e.id)&&!['model','wp','lp'].includes(e.id)){const x=inicial.c[e.id];if(e.type=='checkbox')e.checked=x;else e.value=x}});
   if(sec.querySelector('#model'))ports();
   gen()});
  sec.append(b);
 }
+// "203.0.113.2/30" en una IP: llena también la máscara
+$('f').addEventListener('input',e=>{const t=e.target,m=t.value&&t.value.trim().match(/^(\d+\.\d+\.\d+\.\d+)(?:\/|\s+)(\d\d|\d+\.\d+\.\d+\.\d+)$/),k={wip:'wmask',lip:'lmask',oip:'omask'}[t.id],s=k?$(k):t.dataset.k=='ip'&&t.closest('fieldset').querySelector('[data-k=m]');
+ if(!m||!s)return;const c=m[2].includes('.')?[...Array(33).keys()].find(n=>mask(n)==m[2]):+m[2];if([...s.options].some(o=>o.value==c)){t.value=m[1];s.value=c}},true);
 $('f').oninput=gen;
 function marca(x){
  vendor=x;document.body.dataset.v=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);

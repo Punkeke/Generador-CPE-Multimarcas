@@ -114,6 +114,8 @@ function gen(){
   if(!x){if(!c.o.opc&&(c.t!='sel'||c.o.ops[0][0]==='')){falta.push(`${c.s}: ${c.n}`);marca(c.k,'falta')}continue}
   const m=error(c,x);if(m){err.push(`${c.s}: ${c.n}: ${m}.`);marca(c.k)}}
  let r=null;
+ // WAN y LAN del mismo equipo no pueden compartir direcciones
+ if(!err.length&&d.wip&&d.wm&&d.lm){const z=(ip,c)=>{const t=2**(32-c),b=Math.floor(num(ip)/t)*t;return[b,b+t-1]},k=['lip','vip'].find(q=>d[q]);if(k){const w=z(d.wip,d.wm),l=z(d[k],d.lm);if(w[0]<=l[1]&&l[0]<=w[1]){err.push('La WAN y la LAN se superponen. Deben ser redes distintas.');marca('wip');marca(k)}}}
  if(!err.length&&!falta.length)r=T.f(d,(m,k)=>{if(!err.includes(m))err.push(m);marca(k)},m=>warn.push(m));
  const ok=!err.length&&!falta.length;
  $('msg').className=!err.length&&falta.length?'falta':'';$('msg').textContent=[...err,falta.length?'Completa los datos: '+falta.join(', ')+'.':''].filter(Boolean).join('\n');
@@ -126,7 +128,11 @@ function gen(){
 TIPOS.menu($('tipo'));
 $('tipo').onchange=()=>{const t=$('tipo').value;if(!t){location.href='index.html';return}history.replaceState(null,'','#'+t);abrir(t)};
 addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
-$('f').addEventListener('input',e=>{if(e.target.id!='tipo')gen()});
+$('f').addEventListener('input',e=>{const t=e.target;if(t.id=='tipo')return;
+ // "203.0.113.2/30" en una IP: llena también la máscara que le sigue
+ const m=t.value&&t.value.trim().match(/^(\d+\.\d+\.\d+\.\d+)\/(\d\d)$/),cs=campos(),i=cs.findIndex(c=>'c-'+c.k==t.id),q=cs[i+1];
+ if(m&&cs[i].t=='ip'&&q&&q.t=='mask'&&+m[2]<=30){t.value=m[1];$('c-'+q.k).value=+m[2]}
+ gen()});
 $('bt').onclick=()=>{abrir(T.id);$('tipo').focus()};
 $('cp').onclick=async()=>{const t=$('out').textContent;let ok=true;
  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
