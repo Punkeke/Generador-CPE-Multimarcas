@@ -39,6 +39,18 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:12px}#lienzo{height:65vh}}
 #tablas dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:0}#tablas dl div{min-width:0}#tablas dt{font-size:.78rem;color:var(--mu)}#tablas dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 #tablas .rev{border-left:5px solid var(--wa)}#tablas .rev ul{margin:0;padding-left:18px}#tablas .cruda{margin:10px 0 0;max-height:360px;overflow:auto;padding:12px;border-radius:8px;background:#080d14;color:#d5e5f5;font:12px/1.5 "Cascadia Code",Consolas,monospace}
+#ipar{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0}label.ck2{flex-direction:row;align-items:center;gap:8px;color:var(--tx);overflow-wrap:anywhere}.ck2 input{flex:none}
+#informe{display:none}
+@page{size:A4;margin:14mm 13mm 16mm;@bottom-right{content:counter(page) " de " counter(pages);font:8pt Arial,sans-serif;color:#555}}
+@page apaisada{size:A4 landscape}
+@media print{:root,:root[data-theme]{color-scheme:light}html,body{background:#fff!important;margin:0;padding:0}body>:not(#informe){display:none!important}
+#informe{display:block;color:#111827;font:9.5pt/1.4 Arial,Helvetica,sans-serif}#informe *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#informe header{display:block;padding:0 0 10px;margin:0 0 14px;background:none;border:0;border-bottom:3px solid #c4161c}#informe header div{margin:0}#informe h1{margin:0;font-size:20pt;color:#111}#informe header p{margin:2px 0 10px;color:#4b5563;font-size:11pt}
+#informe h2{margin:0 0 6px;font-size:12.5pt;color:#c4161c;break-after:avoid}#informe section{margin:0 0 16px;padding:0;position:static}
+#informe dl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 14px;margin:0}#informe dt{font-size:8pt;color:#6b7280}#informe dd{margin:0;font-weight:700;overflow-wrap:anywhere}#informe ul{margin:0;padding-left:16px}#informe .obs{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#informe table{width:100%;border-collapse:collapse;font-size:8pt}#informe thead{display:table-header-group}#informe tr{break-inside:avoid}#informe th{background:#eef1f5;color:#111827;font-weight:700}#informe :is(th,td){padding:3px 5px;border:1px solid #cfd6de;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+#informe pre{margin:0;padding:8px;border:1px solid #cfd6de;background:#f8fafc;color:#111;font:7.5pt/1.4 Consolas,"Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+#informe .dib{margin:0;break-before:page;break-after:page;break-inside:avoid}#informe .dib svg{display:block;width:100%;height:262mm}#informe .ap{page:apaisada}#informe .ap svg{height:176mm}#informe .anc table{font-size:7pt}#informe .dib:last-child{break-after:auto}}
 </style>
 </head>
 <body>
@@ -77,10 +89,19 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 <p class="nota">Arrastra con el botón izquierdo para mover un equipo. Haz clic derecho en un equipo, una línea o un espacio vacío para ver las opciones. En pantallas táctiles, toca para ver las opciones y arrastra para mover.</p>
 <section class="panel" id="insp" hidden></section>
 <div class="fila" style="margin-bottom:14px"><button type="button" id="png" class="pri">Descargar PNG</button><button type="button" id="svg">Descargar SVG</button><button type="button" id="gj">Guardar proyecto</button><button type="button" id="aj">Abrir proyecto</button><button type="button" id="bp">Borrar proyecto</button><input type="file" id="fj" accept=".json,application/json" hidden></div>
+<details id="infp"><summary>Informe en PDF</summary>
+<div class="g2" style="margin-top:12px"><label>Preparado por<input id="iing" maxlength="80"></label><label>Código o tipo de servicio<input id="isvc" maxlength="80"></label></div>
+<label style="margin-top:12px">Dirección o sede<input id="idir" maxlength="80"></label>
+<label style="margin-top:12px">Observaciones<textarea id="iobs" rows="3" maxlength="3000"></textarea></label>
+<h3>Qué incluir</h3><p class="nota" id="ivac">Dibuja una topología o pega la salida del equipo para elegir el contenido.</p><div id="ipar"></div>
+<div class="fila"><button type="button" id="ipdf" class="pri">Crear informe PDF</button></div>
+<p class="nota">Se abre el cuadro de impresión: elige "Guardar como PDF". El cliente y la fecha salen de "Datos del dibujo". Si el informe es para el cliente, revisa antes qué secciones incluyes.</p>
+</details>
 <div id="tablas"></div>
 </div>
 </main>
 <div id="menu" hidden></div>
+<div id="informe"></div>
 <footer>Benjamín L.</footer>
 <script>
 const $=i=>document.getElementById(i);
@@ -497,8 +518,11 @@ function pintar(){
  const {s,w,h}=dibujo(false),z=$('lienzo'),foco=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.n;s.setAttribute('width',w*zoom);s.setAttribute('height',h*zoom);z.replaceChildren(s);z.classList.toggle('une',une!==null);
  if(foco){const e=z.querySelector(`[data-n="${foco}"]`);if(e)e.focus({preventScroll:true})}
  const v=!S.nodes.length;for(const i of ['png','svg','gj','au'])$(i).disabled=v;$('dz').disabled=!hist.length;for(const [i,on] of [['un',une!==null&&!corte],['ds',une!==null&&corte]]){$(i).className=on?'on':'';$(i).setAttribute('aria-pressed',on)}$('ds').disabled=!S.links.length;$('bp').disabled=v&&!$('txt').value&&!$('cli').value;
- try{sessionStorage.setItem('topologia',JSON.stringify(proyecto()))}catch(e){}
+ guardarSesion();
+ if(!!$('ipar').querySelector('[data-p="Topología"]')==v)partesInforme();
 }
+// Si el detalle no cabe en el navegador, se guarda al menos el dibujo
+function guardarSesion(){const p=proyecto();for(const q of [p,{...p,det:null}])try{sessionStorage.setItem('topologia',JSON.stringify(q));return}catch(e){}}
 function ajustar(){const {w,h}=dibujo(true),z=$('lienzo');zoom=Math.max(.15,Math.min(1.2,(z.clientWidth-4)/w,(z.clientHeight-4)/h));pintar()}
 const tope=n=>n.t=='lista'?1000:8;
 const antes=()=>{hist.push(JSON.stringify({nodes:S.nodes,links:S.links}));if(hist.length>40)hist.shift();tocado=true};
@@ -608,7 +632,7 @@ $('un').onclick=()=>modo(false,'Elige el primer equipo.');
 $('ds').onclick=()=>modo(true,'Elige la línea que quieres quitar, o los dos equipos que une.');
 $('bp').onclick=()=>{
  if(!confirm('¿Borrar el proyecto? Se eliminan el dibujo, el texto pegado y los datos del cliente. No se puede deshacer.'))return;
- S={nodes:[],links:[]};D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';$('tablas').replaceChildren();panel();ajustar();
+ S={nodes:[],links:[]};D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';for(const i of ['iing','isvc','idir','iobs'])$(i).value='';DET=null;elegidas={};verDetalle();panel();ajustar();
  try{sessionStorage.removeItem('topologia')}catch(e){}
  nota('Proyecto borrado de este navegador. Los archivos que hayas descargado no se eliminan.')};
 $('txt').oninput=()=>$('bp').disabled=!S.nodes.length&&!$('txt').value&&!$('cli').value;
@@ -624,17 +648,17 @@ const xml=()=>{const d=dibujo(true);return{...d,t:new XMLSerializer().serializeT
 $('svg').onclick=()=>bajar(new Blob([xml().t],{type:'image/svg+xml'}),nombre('svg'));
 $('png').onclick=()=>{const {t,w,h}=xml(),u=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})),i=new Image(),mal=()=>{URL.revokeObjectURL(u);nota('No se pudo crear el PNG. Prueba con SVG.',true)};
  i.onload=()=>{const k=Math.min(2,8000/w,8000/h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?bajar(b,nombre('png')):mal(),'image/png')};i.onerror=mal;i.src=u};
-const proyecto=()=>({v:1,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links});
+const proyecto=()=>({v:1,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links,inf:Object.fromEntries(['iing','isvc','idir','iobs'].map(i=>[i,$(i).value])),det:DET});
 function abrir(p){
  if(!p||!Array.isArray(p.nodes)||!Array.isArray(p.links))throw 0;
  const s=(x,n)=>String(x??'').slice(0,n),f=x=>Number.isFinite(x)?x:0,ids={},nodes=p.nodes.slice(0,2000).map(n=>{const id='n'+seq++;ids[n.id]=id;return{id,t:Object.hasOwn(T,n.t)?n.t:'equipo',n:s(n.n,n.t=='texto'?300:80),d:(Array.isArray(n.d)?n.d:[]).slice(0,n.t=='lista'?1000:10).map(x=>s(x,120)),x:f(n.x),y:f(n.y),q:!!n.q,...(n.r?{r:s(n.r,8)}:{}),p0:n.p}});
  nodes.forEach(n=>{if(ids[n.p0])n.p=ids[n.p0];delete n.p0});
  const links=p.links.filter(l=>ids[l.a]&&ids[l.b]).map(l=>({id:'l'+seq++,a:ids[l.a],b:ids[l.b],l:s(l.l,200),k:Object.hasOwn(KD,l.k)?l.k:'',...(Number.isFinite(l.gx)&&Number.isFinite(l.gy)?{gx:l.gx,gy:l.gy}:{})}));
- S={nodes,links};$('cli').value=s(p.cli,60);if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;panel();ajustar();
+ S={nodes,links};$('cli').value=s(p.cli,60);if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;for(const i of ['iing','isvc','idir','iobs'])$(i).value=s(p.inf&&p.inf[i],i=='iobs'?3000:80);DET=detalleDe(p.det);panel();ajustar();verDetalle();
 }
 $('gj').onclick=()=>{bajar(new Blob([JSON.stringify(proyecto())],{type:'application/json'}),nombre('json'));tocado=false};
 $('aj').onclick=()=>$('fj').click();
-$('fj').onchange=async()=>{const f=$('fj').files[0];$('fj').value='';if(!f||(tocado&&!confirm('¿Reemplazar el dibujo actual? Se perderán los cambios.')))return;try{abrir(JSON.parse(await f.text()));$('tablas').replaceChildren();nota('Proyecto abierto.')}catch(e){nota('El archivo no es un proyecto de topología válido.',true)}};
+$('fj').onchange=async()=>{const f=$('fj').files[0];$('fj').value='';if(!f||(tocado&&!confirm('¿Reemplazar el dibujo actual? Se perderán los cambios.')))return;try{abrir(JSON.parse(await f.text()));nota('Proyecto abierto.')}catch(e){nota('El archivo no es un proyecto de topología válido.',true)}};
 
 // ---------- Tablas con el detalle ----------
 // Lo que conviene revisar, según los comandos pegados
@@ -654,15 +678,13 @@ function revisar(d){const o=[],hay=k=>d.sec[k];
  const vi={};for(const a of d.arp)(vi[a.ip+'|'+a.i]=vi[a.ip+'|'+a.i]||new Set()).add(a.mac);for(const k in vi)if(vi[k].size>1)o.push(`La IP ${k.split('|')[0]} aparece con ${vi[k].size} MAC distintas: posible IP duplicada.`);
  return o}
 function tablas(d){
- const o=$('tablas');o.replaceChildren();const nue=(t,x,p)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(p)p.append(e);return e};
- const blq=(t,ab)=>{const x=nue('details',undefined,o);nue('summary',t,x);x.open=!!ab;return x};
+ const m={res:[],rev:revisar(d),tab:[],cru:[]};
  const tb=(t,cab,f,ab)=>{if(!f.length)return;
   // Las columnas sin ningún dato no se muestran
-  const v=cab.map((_,j)=>f.some(c=>c[j]!==undefined&&c[j]!==''&&c[j]!==null&&c[j]!==false)),x=blq(`${t} (${f.length})`,ab),w=nue('div',undefined,x),b=nue('table',undefined,w);w.className='tabla';const r=(c,e)=>{const tr=b.insertRow();c.forEach((z,j)=>v[j]&&nue(e,z||z===0?z:'',tr))};r(cab,'th');f.forEach(c=>r(c,'td'))};
+  const v=cab.map((_,j)=>f.some(c=>c[j]!==undefined&&c[j]!==''&&c[j]!==null&&c[j]!==false)),s=c=>c.filter((_,j)=>v[j]).map(z=>z||z===0?String(z):'');m.tab.push({t,c:s(cab),f:f.map(s),ab:!!ab})};
  // Resumen
  const vp=Object.values(d.vpn).filter(v=>v.tot!==undefined),ifi=Object.values(d.ifs).filter(i=>i.fis),re=[['Equipo',d.st.host],['Modelo',d.st.mod],['FortiOS',d.st.ver],['HA',d.st.ha],['Encendido',d.perf.up],['CPU',d.perf.cpu!==undefined&&d.perf.cpu+'%'],['Memoria',d.perf.mem&&d.perf.mem+'%'],['Sesiones',d.perf.ses],['Puertos activos',ifi.length&&`${ifi.filter(i=>i.st=='up').length} de ${ifi.length}`],['Rutas activas',d.rt.length&&d.rt.filter(r=>r.act).length],['IP en ARP',d.arp.length],['Clientes DHCP',d.dhcp.length],['VPN activas',vp.length&&`${vp.filter(v=>v.up).length} de ${vp.length}`],['BGP establecidos',d.bgp.length&&`${d.bgp.filter(b=>b.ok).length} de ${d.bgp.length}`],['Políticas',d.pol.length]].filter(q=>q[1]);
- if(re.length){const p=nue('section',undefined,o);p.className='panel';nue('h2','Resumen de lo enviado',p);const g=nue('dl',undefined,p);for(const [a,b] of re){const c=nue('div',undefined,g);nue('dt',a,c);nue('dd',b,c)}}
- const rv=revisar(d);if(rv.length){const p=nue('section',undefined,o);p.className='panel rev';nue('h2','Para revisar',p);const u=nue('ul',undefined,p);rv.forEach(t=>nue('li',t,u))}
+ m.res=re.map(q=>[q[0],String(q[1])]);
  const nom=ip=>(d.dhcp.find(z=>z.ip==ip)||{}).h,op=x=>{const e=x&&operador(x);return e&&e.n!=x?e.n:''};
  tb('Pruebas de ping',['Destino','Enviados','Recibidos','Pérdida','Mín. ms','Prom. ms','Máx. ms'],d.ping.map(p=>[p.h,p.tx,p.rx,p.p+'%',p.min,p.avg,p.max]),1);
  for(const t of d.trz)tb('Traceroute a '+t.h,['Salto','IP','Tiempos ms'],t.l.map(q=>[q.n,q.ip,q.ms]),1);
@@ -682,8 +704,48 @@ function tablas(d){
  tb('FortiSwitch',['Serie','Nombre','FortiLink','Estado'],d.fsw.map(x=>[x.sn,x.n,x.i,x.ok?'Conectado':'Sin conexión']));
  tb('Access points',['Nombre','IP','Clientes','Estado'],d.ap.map(x=>[x.n,x.ip,x.cl,x.ok===undefined?'':x.ok?'Conectado':'Sin conexión']));
  tb('Políticas',['ID','Nombre','Desde','Hacia','Origen','Destino','Servicio','Acción','NAT','Estado'],d.pol.map(p=>[p.id,p.n,p.de,p.a,p.src,p.dst,p.srv,p.acc,p.nat?'Sí':'No',p.on?'Activa':'Deshabilitada']));
- for(const x of d.otros)nue('pre',x.t.length>60000?x.t.slice(0,60000)+'\n… salida recortada':x.t,blq(x.c.slice(0,90))).className='cruda';
+ for(const x of d.otros)m.cru.push({t:x.c.slice(0,90),x:x.t.length>60000?x.t.slice(0,60000)+'\n… salida recortada':x.t});
+ DET=m;verDetalle();guardarSesion()}
+// Detalle del último análisis: se guarda con el proyecto y se usa en el informe
+let DET=null;
+const nue=(t,x,p)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(p)p.append(e);return e};
+const tabla=(q,p)=>{const b=nue('table',undefined,p),h=nue('tr',undefined,nue('thead',undefined,b)),c=nue('tbody',undefined,b);q.c.forEach(z=>nue('th',z,h));q.f.forEach(l=>{const r=nue('tr',undefined,c);l.forEach(z=>nue('td',z,r))});return b};
+const ficheros=(l,p)=>{const g=nue('dl',undefined,p);for(const [a,b] of l){const c=nue('div',undefined,g);nue('dt',a,c);nue('dd',b,c)}};
+const lista=(l,p)=>{const u=nue('ul',undefined,p);l.forEach(t=>nue('li',t,u))};
+function verDetalle(){
+ const o=$('tablas');o.replaceChildren();partesInforme();if(!DET)return;
+ const blq=(t,ab)=>{const x=nue('details',undefined,o);nue('summary',t,x);x.open=!!ab;return x},sec=(t,c)=>{const p=nue('section',undefined,o);p.className=c;nue('h2',t,p);return p};
+ if(DET.res.length)ficheros(DET.res,sec('Resumen de lo enviado','panel'));
+ if(DET.rev.length)lista(DET.rev,sec('Para revisar','panel rev'));
+ for(const q of DET.tab){const w=nue('div',undefined,blq(`${q.t} (${q.f.length})`,q.ab));w.className='tabla';tabla(q,w)}
+ for(const q of DET.cru)nue('pre',q.x,blq(q.t)).className='cruda';
 }
+// Detalle leído de un archivo: solo texto y con límites
+function detalleDe(m){if(!m||typeof m!='object')return null;const a=x=>Array.isArray(x)?x:[],s=(x,n)=>String(x??'').slice(0,n);
+ return{res:a(m.res).slice(0,40).filter(Array.isArray).map(q=>[s(q[0],60),s(q[1],200)]),rev:a(m.rev).slice(0,300).map(x=>s(x,300)),tab:a(m.tab).slice(0,60).filter(q=>q&&Array.isArray(q.c)).map(q=>({t:s(q.t,120),c:q.c.slice(0,16).map(x=>s(x,60)),f:a(q.f).slice(0,5000).filter(Array.isArray).map(l=>q.c.slice(0,16).map((_,j)=>s(l[j],1000))),ab:!!q.ab})),cru:a(m.cru).slice(0,100).filter(Boolean).map(q=>({t:s(q.t,90),x:s(q.x,61000)}))}}
+
+// ---------- Informe en PDF ----------
+// El navegador genera el PDF desde el cuadro de impresión
+const NOINC=t=>t=='Políticas'||DET&&DET.cru.some(q=>'> '+q.t==t);let elegidas={};
+function partesInforme(){const o=$('ipar');if(!o)return;o.replaceChildren();
+ const l=[...(S.nodes.length?['Topología']:[]),...(DET?[...(DET.res.length?['Resumen']:[]),...(DET.rev.length?['Para revisar']:[]),...DET.tab.map(q=>q.t),...DET.cru.map(q=>'> '+q.t)]:[])];
+ for(const t of new Set(l)){const b=nue('label',undefined,o),i=nue('input',undefined,b);b.className='ck2';i.type='checkbox';i.checked=elegidas[t]??!NOINC(t);i.dataset.p=t;i.onchange=()=>{elegidas[t]=i.checked;$('ipdf').disabled=!o.querySelector('input:checked')};b.append(t.replace(/^> /,''))}
+ $('ivac').hidden=!!l.length;$('ipdf').disabled=!o.querySelector('input:checked')}
+function informe(){
+ const o=$('informe'),inc=new Set([...$('ipar').querySelectorAll('input:checked')].map(i=>i.dataset.p)),cli=$('cli').value.trim(),fec=$('fec').value.split('-').reverse().join('-');o.replaceChildren();
+ const sec=(t,p=o)=>{const x=nue('section',undefined,p);nue('h2',t,x);return x},cab=nue('header',undefined,o);
+ nue('h1',cli||'Informe técnico',cab);nue('p','Informe técnico de red',cab).hidden=!cli;
+ ficheros([['Fecha',fec],['Servicio',$('isvc').value.trim()],['Dirección o sede',$('idir').value.trim()],['Preparado por',$('iing').value.trim()]].filter(q=>q[1]),cab);
+ if(inc.has('Resumen'))ficheros(DET.res,sec('Resumen'));
+ if($('iobs').value.trim())nue('p',$('iobs').value.trim(),sec('Observaciones')).className='obs';
+ if(inc.has('Para revisar'))lista(DET.rev,sec('Para revisar'));
+ if(inc.has('Topología')){const {s,w,h}=dibujo(true),x=nue('section',undefined,o);x.className='dib '+(w/h>1.05?'ap':'ve');s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','xMidYMid meet');x.append(s)}
+ if(DET){for(const q of DET.tab)if(inc.has(q.t)){const x=sec(q.t);if(q.c.length>7)x.className='anc';tabla(q,x)}
+  for(const q of DET.cru)if(inc.has('> '+q.t))nue('pre',q.x,sec(q.t))}
+}
+$('ipdf').onclick=()=>{informe();const t=document.title;document.title=nombre('pdf').replace(/^Topologia_/,'Informe_').slice(0,-4);
+ addEventListener('afterprint',()=>{document.title=t;$('informe').replaceChildren()},{once:true});print()};
+for(const i of ['iing','isvc','idir','iobs'])$(i).oninput=()=>guardarSesion();
 const NOM=Object.fromEntries(CMD.flatMap(g=>g[1]).map(c=>[c[0],c[1]]));
 function analizar(){
  if(tocado&&S.nodes.length&&!confirm('¿Volver a dibujar? Se perderán los cambios hechos a mano.'))return;
@@ -835,7 +897,7 @@ config router static
 end
 `;
 {const h=new Date();$('fec').value=new Date(h-h.getTimezoneOffset()*6e4).toISOString().slice(0,10);
- let b=null;try{b=JSON.parse(sessionStorage.getItem('topologia'))}catch(e){}
+ partesInforme();let b=null;try{b=JSON.parse(sessionStorage.getItem('topologia'))}catch(e){}
  try{b&&b.nodes.length?abrir(b):ajustar()}catch(e){ajustar()}}
 </script>
 <script>/* Borra el perfil con claves que guardaba la ventana retirada */try{localStorage.removeItem('perfil-seguridad');sessionStorage.removeItem('perfil-seguridad')}catch(e){}</script>
