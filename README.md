@@ -7,10 +7,11 @@ Sirve para generar configuraciones BÁSICAS y SEMI-AVANZADAS, editar CFG previam
 - **FortiLink (opcional, Fortinet):** prepara el FortiGate para ver los switches en Managed FortiSwitches.
 - **Plantillas:** se guardan solo en el navegador y sin claves.
 - **Tipos de configuración (`configuraciones.html`):** elige en el menú una configuración (internet, NAT, respaldo, VPN, SD-WAN, VXLAN, FortiLink, FortiSwitch, DHCP por MAC, certificación) y completa solo los datos que pide. Al cambiar de tipo se borra lo anterior. Los tipos están en `configuraciones.js`; no agregues ahí claves ni datos de clientes.
-- **Topología (`topologia.html`):** copia los comandos sugeridos, pega la salida de un FortiGate y obtén un diagrama editable que se descarga en PNG o SVG. Todo se procesa en el navegador.
+- **Topología (`topologia.html`):** elige la marca (FortiGate, Cisco o Huawei), copia los comandos sugeridos, pega la salida de un equipo y obtén un diagrama editable que se descarga en PNG o SVG. Todo se procesa en el navegador.
   - Todas las IP del ARP aparecen en el dibujo: las primeras de cada red con icono y el resto en una lista con IP, MAC y nombre.
   - Debajo del dibujo salen un resumen, los puntos para revisar y una tabla por cada comando pegado. También lee ping, traceroute y rendimiento; el resto de los comandos se muestra tal como viene.
   - **Informe en PDF:** junta el dibujo, el resumen, las observaciones y las tablas que elijas. Se guarda desde el cuadro de impresión con "Guardar como PDF". El proyecto guardado incluye el detalle y los datos del informe.
+  - **Cisco y Huawei:** lee IOS, IOS XE, NX-OS y VRP, también con comandos abreviados. La marca se reconoce sola al dibujar. Estos equipos no indican qué interfaz es WAN: se deduce de la ruta por defecto o de la palabra WAN, Internet, ISP o MPLS en la descripción. La lectura está en `topologia-marcas.js`.
   - **Red del operador (opcional):** con un CSV de columnas `nombre;ip;modelo;sitio;tipo` (tipo: `pe`, `nucleo`, `agregacion`, `router` o `acceso`) la topología reconoce los PE y switches por su nombre LLDP, por el alias de la interfaz o por la IP del gateway. Solo `nombre` es obligatoria. El archivo se guarda en el navegador de cada persona: no lo subas a este repositorio, porque es público.
 
 Prueba los comandos en un equipo de laboratorio antes de usarlos en un cliente.
