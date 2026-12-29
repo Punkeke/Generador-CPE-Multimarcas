@@ -1171,6 +1171,6 @@ const inicial=foto();
 listar();
 {let b=null;try{b=JSON.parse(sessionStorage.getItem('borrador'))}catch(e){}b?aplicar(b):gen()}
 </script>
-<script src="segurizar.js"></script>
+<script>/* Borra el perfil con claves que guardaba la ventana retirada */try{localStorage.removeItem('perfil-seguridad');sessionStorage.removeItem('perfil-seguridad')}catch(e){}</script>
 </body>
 </html>
