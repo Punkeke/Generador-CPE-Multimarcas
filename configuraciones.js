@@ -24,6 +24,16 @@ const redes=(t,E,k)=>t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{cons
  if(net(x,+m).n!=x)E(`${r.trim()}: no es la dirección de la red. Debería ser ${str(net(x,+m).n)}/${m}.`,k);const com=c.join(',').trim();if(/["\\?]/.test(com))E(`Comentario con caracteres no permitidos: ${com}`,k);return{ip:i,m:+m,com}}).filter(Boolean);
 const politica=(n,a,b,x=[],sa='all',da='all')=>['    edit 0',`        set name "${n}"`,`        set srcintf "${a}"`,`        set dstintf "${b}"`,`        set srcaddr "${sa}"`,`        set dstaddr "${da}"`,'        set action accept','        set schedule "always"','        set service "ALL"',...x.map(y=>'        '+y),'    next'];
 
+// FortiLink: lo usan el tipo "fortilink" y el formulario base.
+// d: modo ('fab' usa la interfaz del equipo, 'crea' la crea), pt puertos, quita (nombre del switch LAN o ''), sp enlaces, auto, ip, m
+const fortilink=(d,E)=>{const P=d.pt.split(',').map(x=>x.trim()).filter(Boolean),crea=d.modo=='crea',n=crea&&num(d.ip)!==null?net(num(d.ip),+d.m):null,x=n&&num(d.ip);
+ for(const p of P)if(!/^[\w.\/-]{1,15}$/.test(p)||p=='fortilink')E(`FortiLink: el puerto "${p}" no es válido.`,'pt');if(new Set(P).size<P.length)E('FortiLink: hay puertos repetidos.','pt');if(d.quita&&P.includes(d.quita))E(`FortiLink: "${d.quita}" es el switch LAN, no un puerto. Indica el puerto, por ejemplo lan3.`,'pt');
+ if(n&&(x<n.first||x>n.last))E('FortiLink: la IP es la dirección de red o broadcast.','ip');const up=n&&n.last-x>=x-n.first;
+ return{red:n,pre:['config system global','    set switch-controller enable','end','',...(d.quita?['config system virtual-switch',`    edit "${d.quita}"`,'        config port',...P.map(p=>`            delete "${p}"`),'        end','    next','end','']:[])],
+  ifz:['    edit "fortilink"',...(crea?['        set vdom "root"','        set type aggregate']:[]),'        set fortilink enable',`        set member ${P.map(p=>`"${p}"`).join(' ')}`,...(crea?[`        set ip ${d.ip} ${mask(d.m)}`]:[]),'        set allowaccess ping fabric',...(P.length>1?[`        set fortilink-split-interface ${d.sp=='dos'?'enable':'disable'}`]:[]),`        set auto-auth-extension-device ${d.auto?'enable':'disable'}`,'    next'],
+  ntp:['config system ntp','    set ntpsync enable','    set server-mode enable','    append interface "fortilink"','end',''],
+  dhcp:crea&&n?['    edit 0','        set interface "fortilink"','        set ntp-service local',`        set default-gateway ${d.ip}`,`        set netmask ${mask(d.m)}`,'        config ip-range','            edit 1',`                set start-ip ${str(up?x+1:n.first)}`,`                set end-ip ${str(up?n.last:x-1)}`,'            next','        end','        set vci-match enable','        set vci-string "FortiSwitch" "FortiExtender"','    next']:[]}};
+
 window.TIPOS=[
 {id:'internet',g:'Internet',n:'Internet con IP pública en la LAN',eq:'FortiGate',d:'El cliente recibe direcciones públicas en su LAN. No usa NAT ni DHCP.',
  c:[EST,['WAN',[ifz('wp','Puerto WAN',{def:'wan'}),vlan('vl','VLAN ID',{opc:1}),ip('wip','IP WAN del equipo'),ms('wm',30),ip('gw','Gateway (vacío = automático)',{opc:1})]],
@@ -121,12 +131,21 @@ window.TIPOS=[
  f(d,E,W){const A=d.rol!='b',o=A?'B':'A';if(d.ia==d.ib)E('Las IP WAN de los dos extremos deben ser distintas.','ib');W('El puerto hacia el cliente no puede tener IP, políticas ni pertenecer a otro switch.');W('VXLAN no cifra el tráfico. Evita bucles: no conectes los dos sitios también por otro enlace de capa 2.');
   return['config system vxlan',`    edit "vxlan-to_${o}"`,`        set interface "${A?d.wa:d.wb}"`,`        set vni ${d.vni}`,`        set remote-ip "${A?d.ib:d.ia}"`,'    next','end','','config system switch-interface',`    edit "sw_vxlan_${A?'AB':'BA'}"`,'        set vdom "root"',`        set member "vxlan-to_${o}" "${A?d.pa:d.pb}"`,'    next','end']}},
 
-{id:'fortiswitch',g:'Switch y otros',n:'FortiSwitch de acceso',eq:'FortiSwitch',d:'Switch administrado por una VLAN propia, con un puerto de subida y los demás en la VLAN del cliente.',
+{id:'fortilink',g:'Switch y otros',n:'FortiLink: ver los switches en Managed FortiSwitches',eq:'FortiGate',d:'Prepara el FortiGate para administrar los FortiSwitch desde "WiFi & Switch Controller > Managed FortiSwitches". Se pega en el FortiGate, no en el switch.',
+ c:[['FortiLink',[sel('modo','Interfaz fortilink',[['fab','Usar la que trae el equipo'],['crea','Crearla (no existe o fue borrada)']],{ancho:1}),nom('pt','Puertos hacia los switches, separados por coma',{ph:'ej. a, b',max:120}),sel('sp','Si usas más de un puerto',[['uno','Todos van al mismo switch'],['dos','Van a dos switches distintos']]),
+   ip('ip','IP de fortilink',{def:'10.255.1.1',si:d=>d.modo=='crea'}),['m','Máscara','mask',{def:24,si:d=>d.modo=='crea'}],ck('auto','Autorizar los switches automáticamente',{def:1})]],
+  ['Puertos del switch LAN',[ck('q','Los puertos pertenecen al switch LAN: quitarlos de ahí'),ifz('sw','Nombre del switch LAN',{def:'lan',si:d=>d.q})]]],
+ f(d,E,W){const L=fortilink({...d,quita:d.q?d.sw:''},E);if(d.q)W(`Los puertos ${d.pt} dejarán de funcionar como LAN.`);
+  W('El switch debe estar de fábrica. Si fue configurado con el tipo "FortiSwitch de acceso", no aparecerá: ese tipo desactiva la detección de FortiLink.');W('Al administrarlo, el FortiGate reinicia el switch y reemplaza su configuración.');if(!d.auto)W('Autoriza cada switch en "Managed FortiSwitches" cuando aparezca.');
+  if(d.modo!='crea')W('Se conservan la IP y el DHCP que trae fortilink. Si esa interfaz no tiene DHCP, el switch no aparecerá.');W('Para dar red a los puertos del switch, crea las VLAN sobre la interfaz "fortilink" y asígnalas en "FortiSwitch Ports".');W('Comprueba la conexión con: execute switch-controller get-conn-status');
+  return[...L.pre,'config system interface',...L.ifz,'end','',...L.ntp,...(L.dhcp.length?['config system dhcp server',...L.dhcp,'end']:[])]}},
+
+{id:'fortiswitch',g:'Switch y otros',n:'FortiSwitch de acceso (sin FortiLink)',eq:'FortiSwitch',d:'Switch administrado por su propia IP en una VLAN, con un puerto de subida y los demás en la VLAN del cliente.',
  c:[['Equipo',[nom('h','Nombre del equipo',{def:'FSW_LAN',max:35,re:/^[\w-]+$/}),ent('tz','Zona horaria (código)',{def:16,min:0,max:99}),sec('pw','Clave nueva de admin',{ancho:1})]],
   ['Administración',[vlan('av','VLAN de administración',{def:30}),ip('ip','IP del switch',{def:'30.30.30.2'}),ms('m',30)]],
   ['Puertos',[vlan('lv','VLAN de la LAN',{def:100}),ent('up','Puerto de subida al FortiGate',{def:1,min:1,max:52}),ent('p1','Puertos de acceso: desde',{def:2,min:1,max:52}),ent('p2','Puertos de acceso: hasta',{def:24,min:1,max:52})]],['Acceso',[INS]]],
  f(d,E,W){avisoIns(d,W);const a=+d.p1,b=+d.p2,u=+d.up;if(a>b)E('Puertos de acceso: "desde" es mayor que "hasta".','p1');if(u>=a&&u<=b)E('El puerto de subida no puede estar entre los de acceso.','up');if(d.av==d.lv)E('Las dos VLAN deben ser distintas.','lv');if(!dentro(d.ip,d.ip,d.m))E('IP del switch: es la dirección de red o broadcast.','ip');
-  W('Cambia la clave de admin: guárdala antes de pegar.');
+  W('Cambia la clave de admin: guárdala antes de pegar.');W('Este switch no aparecerá en Managed FortiSwitches del FortiGate. Si lo quieres ahí, usa el tipo "FortiLink".');
   return['config system admin','    edit "admin"','        set accprofile "super_admin"',`        set password "${d.pw}"`,'    next','end','config system global','    set fortilink-auto-discovery disable',`    set hostname "${d.h}"`,`    set timezone ${d.tz}`,'end','','config switch vlan',`    edit ${d.av}`,'        set description "admin"','    next',`    edit ${d.lv}`,'        set description "LAN"','    next','end','',
   'config system interface',`    edit "admin_vlan${d.av}"`,`        set ip ${d.ip} ${mask(d.m)}`,`        ${acc('ping https ssh',d)}`,`        set vlanid ${d.av}`,'        set interface "internal"','    next','end','','config switch interface',`    edit "port${u}"`,`        set allowed-vlans ${d.av},${d.lv}`,'    next',...(a<=b?Array.from({length:b-a+1},(_,i)=>[`    edit "port${a+i}"`,`        set native-vlan ${d.lv}`,'    next']).flat():[]),'end']}},
 
@@ -145,7 +164,7 @@ window.TIPOS=[
  f(d,E,W){W('La prueba ocupa todo el enlace: avisa al cliente antes de ejecutarla.');const r=(s,e)=>`diagnose traffictest run -c ${s} -t ${d.t} -i 1${e} -P ${d.n}`;
   return[...(d.u?['# 1. Activar el servidor (en otra sesión; pedirá la clave)',`execute ssh ${d.u}@${d.s}`,`iperf3 -s -p ${d.p}`,'']:[]),'# Preparar el FortiGate',`diagnose traffictest server-intf ${d.w}`,`diagnose traffictest client-intf ${d.l||d.w}`,`diagnose traffictest port ${d.p}`,'diagnose traffictest show','','# Subida nacional',r(d.s,''),'','# Descarga nacional',r(d.s,' -R'),...(d.x?['','# Descarga internacional',r(d.x,' -R')]:[])]}}
 ];
-window.TIPOS.num=num;
+window.TIPOS.num=num;window.TIPOS.fortilink=fortilink;
 // Llena un <select> con todos los tipos, agrupados
 window.TIPOS.menu=s=>{const base=new Option('Configuración base (formulario completo)','');s.replaceChildren(base);const G={};for(const t of window.TIPOS){if(!G[t.g]){G[t.g]=document.createElement('optgroup');G[t.g].label=t.g;s.append(G[t.g])}G[t.g].append(new Option(t.n,t.id))}};
 })();

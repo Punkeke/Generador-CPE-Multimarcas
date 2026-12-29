@@ -89,7 +89,7 @@ function abrir(id){
    if(t=='sel'){e=document.createElement('select');o.ops.forEach(([a,b])=>e.append(new Option(b,a)))}
    else if(t=='mask'){e=document.createElement('select');for(let c=8;c<=30;c++)e.append(new Option('/'+c+' '+[24,16,8,0].map(b=>Math.floor((2**32-2**(32-c))/2**b)%256).join('.'),c));e.value=o.def}
    else if(t=='lista'){e=document.createElement('textarea');e.rows=4;e.spellcheck=false}
-   else{e=document.createElement('input');if(t=='ck')e.type='checkbox';else if(t=='sec'){e.type='password';e.autocomplete='new-password'}else if(/^(int|vlan)$/.test(t))e.inputMode='numeric'}
+   else{e=document.createElement('input');if(t=='ck'){e.type='checkbox';e.checked=!!o.def}else if(t=='sec'){e.type='password';e.autocomplete='new-password'}else if(/^(int|vlan)$/.test(t))e.inputMode='numeric'}
    e.id='c-'+k;if(o.ph)e.placeholder=o.ph;if(t!='mask'&&t!='sel'&&t!='ck')e.value=o.def??'';
    if(t=='ck'){l.className='ck';l.append(e,n)}else{l.className=o.ancho?'ancho':t=='lista'?'lista':'';l.append(o.opc&&!/opcional|vac[ií]o/i.test(n+tit)?n+' (opcional)':n,e)}
    fs.append(l)}
@@ -138,5 +138,6 @@ abrir(location.hash.slice(1));
 addEventListener('pageshow',e=>{if(e.persisted)abrir(T.id)});
 })();
 </script>
+<script src="segurizar.js"></script>
 </body>
 </html>

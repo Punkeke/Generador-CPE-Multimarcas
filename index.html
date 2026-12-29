@@ -179,6 +179,17 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 <label class="ck"><input type="checkbox" id="vd">Este equipo usa VDOM</label>
 <label class="ck">Nombres separados por coma (además de root)<textarea id="vdn" rows="1"></textarea></label>
 </fieldset></details>
+<details><summary>FortiLink para switches (opcional)</summary>
+<fieldset><legend>FortiLink</legend>
+<label class="ck"><input type="checkbox" id="fl">Administrar los FortiSwitch desde el FortiGate (Managed FortiSwitches)</label>
+<label class="fk">Interfaz fortilink<select id="flm"><option value="fab">Usar la que trae el equipo</option><option value="crea">Crearla (no existe o fue borrada)</option></select></label>
+<label class="fk">Puertos hacia los switches (separados por coma)<input id="flp" placeholder="ej. a, b"></label>
+<label class="fk">Si usas más de un puerto<select id="fls"><option value="uno">Todos van al mismo switch</option><option value="dos">Van a dos switches distintos</option></select></label>
+<label class="fc">IP de fortilink<input id="fli" value="10.255.1.1"></label>
+<label class="fc">Máscara<select id="flk"><option value="24">/24 255.255.255.0</option><option value="23">/23 255.255.254.0</option><option value="25">/25 255.255.255.128</option></select></label>
+<label class="fk ck"><input type="checkbox" id="fla" checked>Autorizar los switches automáticamente</label>
+<label class="fk ck"><input type="checkbox" id="flq">Los puertos pertenecen al switch LAN: quitarlos de ahí</label>
+</fieldset></details>
 <details><summary>Rutas estáticas (opcional)</summary>
 <div id="rl"></div>
 <button type="button" id="addr">Agregar ruta</button>
@@ -463,7 +474,7 @@ function gen(){
  // Con VLAN o rutas agregadas, LAN y WAN dejan de ser obligatorias
  const solo=['vl','rl','al','hl'].some(id=>[...$(id).querySelectorAll('input')].some(e=>!(id=='al'&&e.dataset.k=='di')&&e.value.trim()));
  const hasL=!!v('lip')||!solo, hasW=wm!='static'||!!v('wip')||!solo, parcial=!hasL||!hasW;
- for(const [c,show] of [['s',wm=='static'],['p',wm=='pppoe'],['d',dhcp],['l',$('lo').checked]])
+ for(const [c,show] of [['s',wm=='static'],['p',wm=='pppoe'],['d',dhcp],['l',$('lo').checked],['fk',$('fl').checked],['fc',$('fl').checked&&v('flm')=='crea']])
   document.querySelectorAll('label.'+c).forEach(e=>e.hidden=!show);
  const err=[],falta=[],o=[];
  $('f').querySelectorAll('[aria-invalid],[data-falta]').forEach(e=>{e.removeAttribute('aria-invalid');delete e.dataset.falta});
@@ -617,8 +628,21 @@ function gen(){
   if(wm=='dhcp')return['        set mode dhcp','        set defaultgw enable'];
   return['        set mode pppoe',`        set username "${v('pu')}"`,`        set password "${v('pp')}"`,'        set defaultgw enable'];
  };
+ let FL=null;
+ if(vendor=='fortinet'&&$('fl').checked){const K={pt:'flp',ip:'fli'};
+  if(!window.TIPOS)E('FortiLink: no se pudo cargar configuraciones.js. Recarga la página.','fl');
+  else if(!v('flp'))E('FortiLink: Puertos hacia los switches.','flp');
+  else if(v('flm')=='crea'&&num(v('fli'))===null)E('FortiLink: IP inválida.','fli');
+  else{FL=TIPOS.fortilink({modo:v('flm'),pt:v('flp'),quita:$('flq').checked?lp:'',sp:v('fls'),auto:$('fla').checked,ip:v('fli'),m:v('flk')},(m,k)=>E(m,K[k]));
+   const us=[wp,...[...document.querySelectorAll('#al [data-k=port],#hl [data-k=n]')].map(e=>e.value.trim())];
+   v('flp').split(',').map(x=>x.trim()).forEach(p=>{if(us.includes(p))E(`FortiLink: el puerto ${p} ya se usa en otra parte del formulario.`,'flp')});
+   if(FL.red&&nets.some(a=>FL.red.n<=a.b&&a.n<=FL.red.b))E('FortiLink: la IP se superpone con otra red.','fli');
+   B.root.d.push(...FL.dhcp)}}
  const G=name?['config system global',`    set hostname "${name}"`,'end','']:[];
+ if(FL)G.push(...FL.pre);
  G.push('config system interface');
+ // Antes que las VLAN, que pueden ir sobre fortilink
+ if(FL)G.push(...FL.ifz);
  if(hasL){G.push(`    edit "${lan}"`);
  G.push('        set mode static');
  G.push(`        set ip ${v('lip')} ${mask(lc)}`,allow('l'),'        set role lan','    next');}
@@ -632,6 +656,7 @@ if(hasW){
 }
  G.push(...xi,'end','');
  if(G[G.length-3]=='config system interface')G.splice(-3);
+ if(FL)G.push(...FL.ntp);
 
  if(wm=='static'&&hasW&&(!xb.length||$('sr').checked))B.root.r.unshift('    edit 1',`        set gateway ${gw}`,`        set device "${wan}"`,'    next');
  const main=[];
@@ -855,6 +880,7 @@ function avisos(){
   if(cl.length)a.push(`${cl.join(' y ')}: envía las claves sin cifrar.`);
   if(L&&!tiene('l','https','ssh','http','telnet').length)a.push('No se podrá administrar el equipo desde la LAN: activa HTTPS o SSH.');
  }
+ if(F&&$('fl').checked){a.push('FortiLink: el switch debe estar de fábrica. Al administrarlo, el FortiGate lo reinicia y reemplaza su configuración.');if($('flq').checked)a.push(`Los puertos ${v('flp')} dejarán de funcionar como LAN.`);if(!filas('vl').some(f=>val(f,'port')=='fortilink'))a.push('Para dar red a los puertos del switch, agrega una VLAN adicional con el puerto "fortilink".')}
  const nat=$('nat').checked&&(!F||pol);
  if($('nat').checked&&!nat)a.push('NAT marcado, pero esta configuración no crea la política: no se aplicará.');
  if(!F&&nat&&!(redes.length&&(W||filas('al').length)))a.push('NAT marcado, pero faltan la LAN o la WAN: no se aplicará.');
@@ -880,6 +906,7 @@ function resumen(){
  filas('al').forEach(f=>o.push(['WAN adicional',`${val(f,'port')}${val(f,'id')?` · VLAN ${val(f,'id')}`:''}${vd(f)}\n${val(f,'mo')=='dhcp'?'DHCP cliente':`${val(f,'ip')}/${val(f,'m')} · Gateway ${gwAuto(val(f,'ip'),+val(f,'m'),val(f,'gw'))}`} · Distancia ${val(f,'di')}`]));
  if(filas('rl').length)o.push(['Rutas',filas('rl').map(f=>`${val(f,'dst')} por ${val(f,'gw')}`).join('\n')]);
  if($('bgp').checked)o.push(['BGP',`AS ${v('as')}\n`+v('nb').split('\n').filter(l=>l.trim()).map(l=>{const [ip,as]=l.split(',');return `Vecino ${ip.trim()} · AS ${as.trim()}`}).join('\n')]);
+ if(F&&$('fl').checked)o.push(['FortiLink',`Puertos: ${v('flp')}\nAutorización ${$('fla').checked?'automática':'manual'}`]);
  o.push(['NAT',$('nat').checked?'Sí':'No']);
  if(F)for(const [z,n,x] of [['l','Acceso LAN',L||$('lo').checked],['w','Acceso WAN',W||filas('al').length]])if(x)o.push([n,`Permitido: ${permite(z).map(a=>a[1]).join(', ')||'nada'}\nNo permitido: ${permite(z,false).map(a=>a[1]).join(', ')||'nada'}`]);
  if(F)o.push(['Política',$('pol').checked&&L&&W?'ANY-ANY':'No se modifica']);
@@ -892,9 +919,10 @@ function verificacion(){
   const vds=$('vd').checked?['root',...v('vdn').split(',').map(z=>z.trim()).filter(Boolean)]:[];
   // Los gateways y la LAN principal se prueban en root
   const c=root=>['get router info routing-table all','get system arp',...(root&&bgp?['get router info bgp summary']:[]),...(dh?['execute dhcp lease-list']:[]),...(root?[...(vds.length?gws.slice(0,W&&v('wm')=='static'?1:0):gws).map(g=>'execute ping '+g),...(lip?['execute ping-options source '+lip]:[]),'execute ping 8.8.8.8',...(lip?['execute ping-options reset']:[])]:[])];
-  if(!vds.length)return['get system status','get system interface',...c(true)];
+  const fl=$('fl').checked?['show system interface fortilink','show system dhcp server','execute switch-controller get-conn-status']:[];
+  if(!vds.length)return['get system status','get system interface',...c(true),...fl];
   o.push('config global','get system status','get system interface','end');
-  vds.forEach(n=>o.push('config vdom',`edit ${n}`,...c(n=='root'),'end'));
+  vds.forEach(n=>o.push('config vdom',`edit ${n}`,...c(n=='root'),...(n=='root'?fl:[]),'end'));
   return o;
  }
  const C=vendor=='cisco',nat=$('nat').checked,ppp=v('wm')=='pppoe';
@@ -917,6 +945,7 @@ function aplicar(x){
  try{
   for(const k in LISTAS)$(k).replaceChildren();
   marca(x.v);$('pp').value='';
+  if(x.c&&!('fl' in x.c))$('fl').checked=false;
   // Plantillas anteriores a la lista de protocolos
   if(x.c&&'mw' in x.c)for(const [k,,,l,w] of ACC){$('al-'+k).checked=!!l||(!!x.c.ins&&/^(http|telnet)$/.test(k));$('aw-'+k).checked=!!w||(!!x.c.mw&&/^(https|ssh)$/.test(k))}
   CAMPOS.forEach(i=>{const e=$(i),y=x.c&&x.c[i];if(y===undefined)return;if(e.type=='checkbox')e.checked=!!y;else if(e.tagName!='SELECT'||[...e.options].some(o=>o.value==y))e.value=y});
@@ -964,6 +993,7 @@ function marca(x){
  const f=x=='fortinet';
  for(const id of ['pol'])$(id).closest('label').hidden=!f;
  $('vd').closest('details').hidden=!f;if(!f)$('vd').checked=false;
+ $('fl').closest('details').hidden=!f;if(!f)$('fl').checked=false;
  $('pol').closest('fieldset').querySelector('legend').textContent=f?'Acceso y política':'NAT y guardado';
  $('nat').closest('label').lastChild.textContent=f?'NAT en la política (solo si la LAN es privada)':'NAT de salida (solo si la LAN es privada)';
  $('cur').placeholder=f?"Pega aquí la salida de 'show' o el backup .conf":x=='cisco'?"Pega aquí la salida de 'show running-config' (antes ejecuta 'terminal length 0')":"Pega aquí la salida de 'display current-configuration' (antes ejecuta 'screen-length 0 temporary')";
@@ -1141,5 +1171,6 @@ const inicial=foto();
 listar();
 {let b=null;try{b=JSON.parse(sessionStorage.getItem('borrador'))}catch(e){}b?aplicar(b):gen()}
 </script>
+<script src="segurizar.js"></script>
 </body>
 </html>
