@@ -104,8 +104,9 @@ const equipo=x=>/\bUSG|\bASA|firewall/i.test(x)?'firewall':MSW.test(x)?'switch':
 // Un switch de capa 3 anuncia "Bridge, Router": decide el modelo y, si no se sabe, switch
 const capa=v=>{const x=`${v.desc||''} ${v.plat||''}`,c=v.cap||'';if(/\bAIR-|\bC91\d\d|\bAP\d{3}|Access Point/i.test(x)||/wlan|access-point|\bW\b/i.test(c)&&!/rout|\bR\b/i.test(c))return'WLAN';if(/phone|\bT\b/i.test(c)&&!/rout|\bR\b/i.test(c))return'Telephone';if(MSW.test(x))return'Bridge';if(MRO.test(x))return'Router';return/bridge|switch|\bB\b/i.test(c)?'Bridge':/rout|\bR\b/i.test(c)?'Router':''};
 
-function leer(t,m){
- const s=secciones(t,m),C=m=='cisco',d={marca:C?'Cisco':'Huawei',sec:s,st:{},ifs:{},arp:[],rt:[],est:[],lldp:[],dhcp:[],vpn:{},bgp:[],ospf:[],sd:{},fsw:[],ap:[],pol:[],nic:[],pbr:[],sta:[],perf:{},ping:[],trz:[],otros:[],mac:[],vir:[],av:[],vac:{},hosts:s.hosts},L=k=>s[k]||[];
+function leer(t,m,solo){
+ const s=secciones(t,m);if(solo)for(const k in s)if(!solo.includes(k))delete s[k];
+ const C=m=='cisco',d={marca:C?'Cisco':'Huawei',sec:s,st:{},ifs:{},arp:[],rt:[],est:[],lldp:[],dhcp:[],vpn:{},bgp:[],ospf:[],sd:{},fsw:[],ap:[],pol:[],nic:[],pbr:[],sta:[],perf:{},ping:[],trz:[],otros:[],mac:[],vir:[],av:[],vac:{},hosts:s.hosts},L=k=>s[k]||[];
  const I=n=>{n=corto(n,m);const i=d.ifs[n]=d.ifs[n]||{n,mem:[]};if(!i.type){i.type=/^loop/i.test(n)?'loopback':/^tunnel/i.test(n)?'tunnel':'x';if(/^[^.]+\.\d+$/.test(n))i.par=n.replace(/\.\d+$/,'')}return i};
  const es=n=>PTO.test(corto(n,m)),ip=(i,a,c)=>{if(num(a)!==null&&a!='0.0.0.0'){i.ip=a;if(c!==undefined&&c!==null)i.c=c}},mem=(i,p)=>{if(!i.mem.includes(p))i.mem.push(p)};
  const estado=(i,f,p)=>{if(/admin|disabled|^\*/i.test(f))i.off=true;i.st=!/^\W*up/i.test(f)||p!==undefined&&!/^\W*up/i.test(p)?'down':'up'};
