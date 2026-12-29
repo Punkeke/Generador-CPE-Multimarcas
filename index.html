@@ -65,6 +65,7 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
+.tipo label{width:min(560px,100%);font-weight:600}
 .al{flex:none}#gcomp .term{max-height:32vh}#gcomp .cod{overflow-anchor:none}
 .acc{grid-column:1/-1}.acc table{width:100%;border-collapse:collapse;font-size:.9rem}.acc caption{text-align:left;font-weight:600;padding-bottom:6px}.acc th,.acc td{padding:7px 6px;border-top:1px solid var(--ln);text-align:center;font-weight:400}.acc thead th{font-size:.8rem;color:var(--mu);border-top:0}.acc th:first-child{text-align:left}.acc small{display:block;color:var(--mu)}.acc td input{display:inline-block;vertical-align:middle}.acc p{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
 .term mark{display:inline-block;min-width:100%;background:#ffe066;color:#1a1400;border-radius:2px}.term mark.quita{text-decoration:line-through}
@@ -78,9 +79,11 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #f>:is(fieldset,details){position:relative}#f .bs{position:absolute;top:10px;right:12px;margin:0;padding:4px 10px;font-size:.8rem;font-weight:400;color:var(--mu)}#f>details>summary{padding-right:80px}
 @media(max-width:900px){body{padding-bottom:72px}#fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;padding:12px;background:var(--ac);border-color:var(--ac);color:var(--on);box-shadow:0 4px 16px #0006}}
 </style>
+<script src="configuraciones.js"></script>
 </head>
 <body data-v="fortinet">
 <header><div><h1>Generador de configuración FortiGate</h1><p>ClaroVTR Mercado Empresas · CLI para CPE</p></div><span id="badge" role="status"></span><a class="lk" href="topologia.html">Topología</a><button type="button" id="theme">Cambiar tema</button></header>
+<nav class="tipo"><label>Tipo de configuración<select id="tipo"><option value="">Configuración base (formulario completo)</option></select></label></nav>
 <nav id="vendors" aria-label="Marca"><button type="button" data-v="fortinet" class="on">Fortinet</button><button type="button" data-v="cisco">Cisco</button><button type="button" data-v="huawei">Huawei</button></nav>
 <nav><button type="button" id="t1" class="on">Equipo nuevo</button><button type="button" id="t2">Equipo en producción</button></nav>
 <main>
@@ -383,6 +386,8 @@ gen();})();
 let vendor='fortinet';
 const M={'40F':['wan','lan'],'60F':['wan1','internal'],'80F':['wan1','internal'],'100F':['wan1','lan'],'120G / 121G':['port1','lan'],'200F':['wan1','lan'],'50G / 51G':['wan','lan'],'90G / 91G':['wan1','lan'],'200G / 201G':['wan1','lan']};
 const $=i=>document.getElementById(i), v=i=>$(i).value.trim();
+// Los demás tipos de configuración están en su propia página
+if(window.TIPOS){TIPOS.menu($('tipo'));$('tipo').onchange=()=>{const t=$('tipo').value;$('tipo').value='';if(t)location.href='configuraciones.html#'+t};addEventListener('pageshow',()=>$('tipo').value='')}else $('tipo').closest('nav').hidden=true;
 // Protocolos de "set allowaccess": [valor, nombre, uso, LAN, WAN] (1 = permitido por defecto)
 const ACC=[['ping','Ping','Responder pruebas de conexión',1,1],['https','HTTPS','Administración web',1,0],['ssh','SSH','Administración por consola',1,0],['snmp','SNMP','Monitoreo',1,0],['fgfm','FGFM','FortiManager',1,0],
  ['radius-acct','RADIUS accounting','Registros RADIUS',0,0],['http','HTTP','Web sin cifrar: inseguro',0,0],['telnet','Telnet','Consola sin cifrar: inseguro',0,0],
