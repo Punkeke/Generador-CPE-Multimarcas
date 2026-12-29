@@ -1,0 +1,34 @@
+/* Estilo común de las tres páginas: colores, encabezado, menú y controles.
+   Rojo (--ac): solo la acción principal, los errores y la línea de marca. Lo elegido usa --sel. */
+:root{--bg:#eef1f5;--card:#fff;--field:#f8fafc;--tx:#172230;--mu:#586677;--ln:#d5dde6;--ac:#c4161c;--on:#fff;--er:#fdeced;--wa:#d98e04;--wat:#8a5a00;--in:#eaf3fd;--inl:#1769c2;--ok:#e8f6ed;--okl:#1b7f43;--sel:#243447;--son:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--wat:#f0b13c;--in:#172b40;--inl:#5aa9ff;--ok:#16321f;--okl:#4ccb7a;--sel:#dfe7f0;--son:#10151c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--wat:#f0b13c;--in:#172b40;--inl:#5aa9ff;--ok:#16321f;--okl:#4ccb7a;--sel:#dfe7f0;--son:#10151c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+
+/* Encabezado y menú */
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:0 24px;min-height:56px;background:var(--card);border-bottom:3px solid #c4161c}
+.cab h1{margin:0;font-size:1.05rem;line-height:1.25}.cab p{margin:0;font-size:.76rem;color:var(--mu)}
+.paginas{display:flex;gap:2px;align-self:stretch;margin-right:auto}
+.paginas a{display:flex;align-items:center;padding:0 12px;min-height:44px;color:var(--mu);font-weight:600;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
+.paginas a:hover{color:var(--tx)}.paginas a[aria-current]{color:var(--tx);border-color:var(--tx)}
+.paginas a:focus-visible{outline:2px solid var(--inl);outline-offset:-3px}
+#badge{padding:4px 12px;border-radius:99px;font-size:.82rem;font-weight:700;background:var(--ok);border:1px solid var(--okl)}
+#badge.bad{background:var(--er);border-color:var(--ac)}#badge.falta{background:var(--field);border-color:var(--wa)}
+#theme{display:grid;place-items:center;width:40px;height:40px;padding:0;background:none;border-color:transparent}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Controles */
+button:hover:enabled,a.b:hover{border-color:var(--mu)}
+:is(button,a,summary,input[type=checkbox]):focus-visible{outline:2px solid var(--inl);outline-offset:2px}
+:is(input:not([type=checkbox]),select,textarea):focus{outline:0;border-color:var(--inl);box-shadow:0 0 0 3px color-mix(in srgb,var(--inl) 25%,transparent)}
+button.on{background:var(--sel);border-color:var(--sel);color:var(--son)}
+.seg{display:inline-flex;gap:2px;padding:3px;margin:0;max-width:none;background:var(--card);border:1px solid var(--ln);border-radius:10px}
+.seg button{padding:6px 12px;background:none;border-color:transparent;color:var(--mu);white-space:nowrap}.seg button:hover:enabled{color:var(--tx)}
+.seg button.on{background:var(--sel);color:var(--son)}.seg button.on:hover{color:var(--son)}
+button.suave{background:none;border-color:transparent;color:var(--mu)}button.suave:hover:enabled{color:var(--ac);border-color:var(--ln)}
+.solo-voz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@media(max-width:900px){.cab{padding:8px 12px 0;gap:4px 10px}.cab .tit{flex:1;min-width:0}.cab h1{font-size:.86rem}.cab p{display:none}#badge{font-size:.76rem;padding:3px 10px}.paginas{order:9;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}.paginas a{padding:0 10px;margin:0}.seg button{min-height:38px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
