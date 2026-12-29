@@ -59,7 +59,8 @@ button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)
 <section class="panel"><h2>3. Salida del equipo</h2>
 <label>Pega todo junto, incluidas las líneas con los comandos<textarea id="txt" rows="12" spellcheck="false" placeholder="FGT # get system status&#10;Version: FortiGate-60F v7.2.5…"></textarea></label>
 <div class="fila"><button type="button" id="an" class="pri">Dibujar topología</button><button type="button" id="ej">Ver ejemplo</button></div>
-<div class="g2" style="margin-top:12px"><label>Máx. equipos por red<input id="max" type="number" min="0" max="60" value="8"></label></div>
+<div class="g2" style="margin-top:12px"><label>Equipos con icono por red<input id="max" type="number" min="0" max="60" value="8"></label></div>
+<p class="nota">El resto de las IP del ARP aparece en una lista junto a su red.</p>
 <p class="nota">Todo se procesa en este navegador. Las claves que aparezcan en el texto se ocultan al dibujar.</p>
 </section>
 </div>
@@ -170,7 +171,7 @@ function leer(t){
   if(p[0]=='ip'){const [a,b]=p[1].split(/\s+/);if(num(a)){c.ip=a;c.c=largo(b||'32')}}
   else if(p[0]=='status')c.st=p[1];else if(p[0]=='mode'&&!c.mode)c.mode=p[1];
   else if(p[0]=='speed'){const v=p[1].match(/^(\d+)Mbps/);if(v&&+v[1])c.vel=+v[1]>=1000?+v[1]/1000+' Gbps':v[1]+' Mbps'}}
- for(const l of L('arp')){const m=l.match(new RegExp('^\\s*'+IP+'\\s+(\\S+)\\s+([0-9a-f:]{17})\\s+(\\S+)','i'));if(m&&m[3]!='00:00:00:00:00:00')d.arp.push({ip:m[1],mac:m[3].toLowerCase(),i:m[4]})}
+ for(const l of L('arp')){const m=l.match(new RegExp('^\\s*'+IP+'\\s+(\\S+)\\s+([0-9a-f:]{17})\\s+(\\S+)','i'));const q=l.match(new RegExp('ifname=(\\S+)\\s+'+IP+'\\s+([0-9a-f:]{17})','i')),x=m?[m[1],m[3],m[4]]:q?[q[2],q[3],q[1]]:null;if(x&&x[1]!='00:00:00:00:00:00'&&!d.arp.some(a=>a.ip==x[0]&&a.i==x[2]))d.arp.push({ip:x[0],mac:x[1].toLowerCase(),i:x[2]})}
  const rutas=(ls,db)=>{let q=null;const o=[];for(const l of ls){
   let m=l.match(/^([A-Z][A-Za-z0-9 ]*?)([ *>]*)\s*(\d+\.\d+\.\d+\.\d+\/\d+)\s*(.*)$/),r;
   if(m){q={cod:m[1].trim(),act:!db||m[2].includes('>'),dst:m[3]};r=m[4]}else if(q&&/^\s+(\*?>?\s*)?\[\d+\/\d+\]|^\s+[*> ]*is directly/.test(l)){r=l.trim();if(db)q={...q,act:/^\*?>/.test(r)}}else continue;
@@ -222,28 +223,32 @@ function leer(t){
  return d;
 }
 
-// ---------- Tipos de equipo e iconos propios (48 x 48) ----------
-const T={internet:['Internet','#1769c2','<path d="M14 36h22a8 8 0 0 0 1-16 11 11 0 0 0-21-3A9.500 9.500 0 0 0 14 36z"/>'],
- firewall:['Firewall / CPE','#c4161c','<rect x="7" y="10" width="34" height="28" rx="2"/><path d="M7 19.300h34M7 28.600h34M18 10v9.300M30 10v9.300M12 19.300v9.300M24 19.300v9.300M36 19.300v9.300M18 28.600V38M30 28.600V38"/>'],
- router:['Router','#1769c2','<circle cx="24" cy="24" r="17"/><path d="M24 21v-9m-3 3 3-3 3 3M24 27v9m-3-3 3 3 3-3M12 24h8m-3-3 3 3-3 3M36 24h-8m3-3-3 3 3 3"/>'],
- ont:['ONT / módem','#1769c2','<rect x="7" y="24" width="34" height="13" rx="3"/><path d="M14 30.500h.1M20 30.500h.1M26 30.500h.1M34 24V11M29 15a7 7 0 0 1 10 0"/>'],
- switch:['Switch','#0b7285','<rect x="5" y="14" width="38" height="20" rx="3"/><path d="M13 21h20m-4-3 4 3-4 3M35 28H15m4-3-4 3 4 3"/>'],
- pe:['PE','#6741d9','<circle cx="24" cy="24" r="18"/><path d="M14 32V16h4.500a4.500 4.500 0 0 1 0 9H14M34 16h-7v16h7M27 24h6"/>'],
- nucleo:['P / núcleo','#6741d9','<circle cx="24" cy="24" r="18"/><path d="M19 33V15h6a5 5 0 0 1 0 10h-6"/>'],
- agregacion:['Agregación','#0b7285','<rect x="7" y="7" width="34" height="34" rx="5"/><path d="M24 20v-8m-3 3 3-3 3 3M24 28v8m-3-3 3 3 3-3M20 24h-8m3-3-3 3 3 3M28 24h8m-3-3 3 3-3 3"/>'],
- acceso:['Switch de acceso','#0b7285','<rect x="5" y="11" width="38" height="17" rx="3"/><path d="M12 20h.1M18 20h.1M24 20h.1M30 20h.1M36 20h.1M12 28v9M24 28v9M36 28v9"/>'],
- ap:['Access point','#0b7285','<path d="M10 20a20 20 0 0 1 28 0M15 25a13 13 0 0 1 18 0M20 30a6 6 0 0 1 8 0M24 35h.1"/>'],
- red:['Red / VLAN','#586677','<path d="M6 24h36M13 24V14M24 24V34M35 24V14"/><circle cx="13" cy="11" r="3"/><circle cx="35" cy="11" r="3"/><circle cx="24" cy="37" r="3"/>'],
- servidor:['Servidor','#5f3dc4','<rect x="11" y="6" width="26" height="11" rx="2"/><rect x="11" y="18.500" width="26" height="11" rx="2"/><rect x="11" y="31" width="26" height="11" rx="2"/><path d="M16 11.500h.1M16 24h.1M16 36.500h.1M24 11.500h8M24 24h8M24 36.500h8"/>'],
- pc:['Computador','#3b4a5c','<rect x="6" y="9" width="36" height="23" rx="2"/><path d="M24 32v7M16 39h16"/>'],
- notebook:['Notebook','#3b4a5c','<rect x="10" y="11" width="28" height="19" rx="2"/><path d="M5 36h38l-5-6H10z"/>'],
- movil:['Móvil','#3b4a5c','<rect x="15" y="5" width="18" height="38" rx="3"/><path d="M22 37.500h4"/>'],
- telefono:['Teléfono IP','#2b8a3e','<rect x="7" y="17" width="34" height="22" rx="3"/><path d="M7 17c0-9 34-9 34 0M25 24h.1M30 24h.1M35 24h.1M25 31h.1M30 31h.1M35 31h.1M13 23v10h6V23z"/>'],
- impresora:['Impresora','#3b4a5c','<path d="M14 18V7h20v11M14 34H8V18h32v16h-6"/><rect x="14" y="28" width="20" height="13"/>'],
- camara:['Cámara','#a85d00','<rect x="6" y="14" width="26" height="14" rx="3"/><path d="M32 18l10-4v14l-10-4M16 28v9M9 37h14"/><circle cx="14" cy="21" r="3"/>'],
- sitio:['Sede remota','#a85d00','<path d="M9 41V10h18v31M27 20h12v21M5 41h38M14 16h.1M21 16h.1M14 23h.1M21 23h.1M14 30h.1M21 30h.1M33 27h.1M33 34h.1"/>'],
- grupo:['Grupo de equipos','#3b4a5c','<rect x="4" y="19" width="22" height="15" rx="2"/><path d="M15 34v5M9 39h12M17 14V9h27v17H31"/>'],
- equipo:['Sin identificar','#586677','<rect x="8" y="12" width="32" height="24" rx="3"/><path d="M20 21a4 4 0 1 1 5 4c-1 .4-1 1-1 2M24 31h.1"/>']};
+// ---------- Tipos de equipo e iconos propios, con volumen (64 x 52) ----------
+const fl=(d,c='#fff',w=2.6)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cil=(a,b,x)=>`<path d="M4 15v22c0 7 12.500 12 28 12s28-5 28-12V15z" fill="${b}"/><ellipse cx="32" cy="15" rx="28" ry="12" fill="${a}" stroke="#fff" stroke-width=".8"/>`+fl('M28 12.500 17 8.500m1 5-1.500-5.200 6-.3M36 12.500l11-4m-6.500-.3 6 .3-1.500 5M20 21.500l8-3.500m-5.500-.4 5.700.2-1.200 4.500M44 21.500 36 18m1 4.700-1.200-4.700 5.700-.4','#fff',2.2)+x;
+const letra=t=>({PE:fl('M22 44V31h4.500a4 4 0 0 1 0 8H22M42 31h-7v13h7M35 37.500h6'),P:fl('M28 44V31h5a4 4 0 0 1 0 8h-5')})[t];
+const T={internet:['Internet','#1769c2',''],
+ firewall:['Firewall / CPE','#c4161c','<path d="M6 12l6-7h48l-6 7z" fill="#f0696d"/><path d="M54 12l6-7v35l-6 7z" fill="#8f0f14"/><path d="M6 12h48v35H6z" fill="#cf2027"/>'+fl('M6 20.700h48M6 29.500h48M6 38.200h48M22 12v8.700M38 12v8.700M14 20.700v8.800M30 20.700v8.800M46 20.700v8.800M22 29.500v8.700M38 29.500v8.700M14 38.200V47M30 38.200V47M46 38.200V47','#fff',1.6)],
+ router:['Router','#0b76ad',cil('#1ba4e6','#0b76ad',fl('M32 32h20M32 37h20M32 42h18','#063f5e',1.8))],
+ ont:['ONT / módem','#0b76ad',fl('M50 24V6','#334155',3)+'<path d="M5 28l6-6h48l-6 6z" fill="#64748b"/><path d="M53 28l6-6v16l-6 7z" fill="#1e293b"/><path d="M5 28h48v17H5z" fill="#334155"/><g fill="#4ade80"><circle cx="13" cy="36.500" r="2"/><circle cx="21" cy="36.500" r="2"/><circle cx="29" cy="36.500" r="2"/></g>'],
+ switch:['Switch','#1b8fc9','<path d="M4 28 20 10h41L46 28z" fill="#35b1ee"/><path d="M4 28h42v13H4z" fill="#1b8fc9"/><path d="M46 28l15-18v13L46 41z" fill="#0b6795"/>'+fl('M27 14.500h16m-4-2.500 4 2.500-5 2.500M38 23.500H20m5-2.500-5 2.500 4 2.500')],
+ pe:['PE','#0b76ad',cil('#1ba4e6','#0b76ad',letra('PE'))],
+ nucleo:['P / núcleo','#2f4858',cil('#5f8296','#2f4858',letra('P'))],
+ agregacion:['Agregación','#6f9a00','<path d="M4 18 16 6h32l12 12v16L48 46H16L4 34z" fill="#6f9a00"/><path d="M4 18 16 6h32l12 12-12 11H16z" fill="#a3d200"/>'+fl('M26 13l12 9m-1-4.500 1.200 4.700-5 .3M38 13l-12 9m4.800.5-5-.3 1.200-4.700')+fl('M22 37.500h20','#fff',3)],
+ acceso:['Switch de acceso','#4d5f9e','<path d="M10 6l4-4h42v42l-4 4z" fill="#36457c"/><path d="M10 6h42v42H10z" fill="#6577b8"/>'+fl('M31 20V9m-3 3 3-3 3 3M31 34v11m-3-3 3 3 3-3M24 27H13m3-3-3 3 3 3M38 27h11m-3-3 3 3-3 3M26 22l-7-7m0 4v-4h4M36 22l7-7m-4 0h4v4M26 32l-7 7m4 0h-4v-4M36 32l7 7m0-4v4h-4','#fff',1.8)+'<circle cx="31" cy="27" r="6" fill="#dfe6fb"/><circle cx="29" cy="25" r="2" fill="#fff"/>'],
+ ap:['Access point','#0b7285',fl('M14 20a26 26 0 0 1 36 0M21 26a17 17 0 0 1 22 0','#1ba4e6',3)+'<path d="M10 40c0-13 44-13 44 0z" fill="#e2e8f0" stroke="#64748b"/><path d="M10 40h44v3c-8 4-36 4-44 0z" fill="#94a3b8"/><circle cx="32" cy="35.500" r="2" fill="#22a35a"/>'],
+ red:['Red / VLAN','#2f9e44',''],
+ servidor:['Servidor','#475569','<path d="M16 8l6-6h26l-6 6z" fill="#94a3b8"/><path d="M42 8l6-6v40l-6 7z" fill="#1e293b"/><path d="M16 8h26v41H16z" fill="#475569"/>'+fl('M20 15h18M20 21h18M20 27h18','#cbd5e1',2.4)+'<circle cx="22" cy="41" r="2.200" fill="#4ade80"/>'],
+ pc:['Computador','#475569','<path d="M8 4h48v32H8z" fill="#475569"/><path d="M11 7h42v26H11z" fill="#7cc7f2"/><path d="M11 33V7h30z" fill="#a9dcf8"/><path d="M27 36h10l2 9H25z" fill="#94a3b8"/><path d="M19 45h26v4H19z" fill="#475569"/>'],
+ notebook:['Notebook','#475569','<path d="M13 8h38v28H13z" fill="#475569"/><path d="M16 11h32v22H16z" fill="#7cc7f2"/><path d="M16 33V11h23z" fill="#a9dcf8"/><path d="M13 36h38l8 9H5z" fill="#94a3b8"/><path d="M5 45h54v3H5z" fill="#475569"/>'],
+ movil:['Móvil','#334155','<rect x="20" y="2" width="24" height="47" rx="4" fill="#334155"/><path d="M23 8h18v33H23z" fill="#7cc7f2"/><path d="M23 41V8h15z" fill="#a9dcf8"/><circle cx="32" cy="45" r="1.800" fill="#fff"/>'],
+ telefono:['Teléfono IP','#334155','<path d="M11 22h44l5 24H6z" fill="#334155"/><path d="M8 20c0-16 50-16 50 0v5H45v-6H21v6H8z" fill="#1e293b"/><path d="M15 28h16v9H14z" fill="#8fd3a8"/><g fill="#e2e8f0"><circle cx="38" cy="30" r="1.800"/><circle cx="44" cy="30" r="1.800"/><circle cx="50" cy="30" r="1.800"/><circle cx="39" cy="35.500" r="1.800"/><circle cx="45" cy="35.500" r="1.800"/><circle cx="51" cy="35.500" r="1.800"/><circle cx="39" cy="41" r="1.800"/><circle cx="46" cy="41" r="1.800"/><circle cx="52" cy="41" r="1.800"/></g>'],
+ impresora:['Impresora','#475569','<path d="M18 3h28v15H18z" fill="#f1f5f9" stroke="#64748b"/><path d="M7 20l5-5h40l5 5z" fill="#94a3b8"/><path d="M7 20h50v19H7z" fill="#475569"/><path d="M16 31h32v17H16z" fill="#f8fafc" stroke="#64748b"/>'+fl('M21 37h22M21 42h15','#94a3b8',1.8)+'<circle cx="51" cy="25" r="1.800" fill="#4ade80"/>'],
+ camara:['Cámara','#475569','<path d="M8 16l34-9 4 15-34 9z" fill="#cbd5e1" stroke="#64748b"/><path d="M42 7l8-2 5 18-9-1z" fill="#334155"/><circle cx="50" cy="15" r="4" fill="#7cc7f2"/><path d="M20 29h7v10h-7z" fill="#64748b"/><path d="M10 39h27v6H10z" fill="#475569"/>'],
+ sitio:['Sede remota','#a85d00','<path d="M10 9l5-5h22l-5 5z" fill="#f3c98b"/><path d="M32 9l5-5v42l-5 3z" fill="#8a4b00"/><path d="M10 9h22v40H10z" fill="#c9771a"/><path d="M37 21h18v28H37z" fill="#e0983f"/><g fill="#fff3df"><path d="M14 14h5v5h-5zM23 14h5v5h-5zM14 24h5v5h-5zM23 24h5v5h-5zM14 34h5v5h-5zM23 34h5v5h-5zM41 26h4v4h-4zM48 26h4v4h-4zM41 35h4v4h-4zM48 35h4v4h-4z"/></g>'],
+ grupo:['Grupo de equipos','#475569','<path d="M22 4h38v25H22z" fill="#94a3b8"/><path d="M25 7h32v19H25z" fill="#cdeafb"/><path d="M4 15h38v25H4z" fill="#475569"/><path d="M7 18h32v19H7z" fill="#7cc7f2"/><path d="M19 40h8l2 6H17z" fill="#94a3b8"/><path d="M12 46h22v3H12z" fill="#475569"/>'],
+ lista:['Lista de equipos (ARP)','#1769c2',''],
+ equipo:['Sin identificar','#64748b','<path d="M10 12l5-5h40l-5 5z" fill="#cbd5e1"/><path d="M50 12l5-5v29l-5 6z" fill="#475569"/><path d="M10 12h40v30H10z" fill="#8595a8"/>'+fl('M25 22a5 5 0 1 1 7 4.500c-1.700.8-2 1.700-2 3.500M30 35.500h.1','#fff',3)]};
 for(const k in T)$('nt').add(new Option(T[k][0],k));$('nt').value='switch';
 T.texto=['Texto','#172230',''];// texto libre: no es un equipo ni se conecta
 // Tipo probable según nombre, fabricante DHCP o red
@@ -298,6 +303,7 @@ function construir(d,max){
  for(const r of d.rt)if(r.cod[0]=='C'&&r.act&&r.dev){const i=I(r.dev);if(!r.dst.endsWith('/32')||/loop/i.test(r.dev)){const [a,c]=r.dst.split('/');if(!i.ip&&!i.red)i.red=red(a,+c)}}
  for(const a of d.arp)I(a.i);
  for(const i of Object.values(F)){if(i.ip)i.red=red(i.ip,i.c??32)}
+ const conArp=new Set(d.arp.map(a=>a.i));
  const tunel=i=>i.type=='tunnel'||!!d.vpn[i.n],def=[...d.rt.filter(r=>r.dst=='0.0.0.0/0'),...d.est.filter(r=>r.dst=='0.0.0.0/0').map(r=>({...r,act:!d.rt.length}))].filter(r=>r.dev);
  const hijos=n=>Object.values(F).filter(i=>i.par==n);
  const esWan=i=>!tunel(i)&&i.type!='loopback'&&(def.some(r=>r.dev==i.n)||!!d.sd[i.n]||((i.role=='wan'||/^wan/i.test(i.n))&&(i.red||/dhcp|pppoe/.test(i.mode||''))&&!hijos(i.n).some(h=>h.role=='wan'||def.some(r=>r.dev==h.n))));
@@ -311,6 +317,7 @@ function construir(d,max){
  const proto=ip=>vecinos.filter(v=>v.ip==ip).map(v=>(v.ok=true,v.t));
  const op=v=>v.n?operador(v.n):porIP(v.ip),esSw=t=>/^(switch|pe|nucleo|agregacion|acceso)$/.test(t);
  const tipoL=v=>{const o=op(v);if(o)return o.t;const c=v.cap||'',x=`${v.n||''} ${v.desc||''}`;return adivina(x)||(/rout|\bR\b/i.test(c)?'router':/bridge|\bB|switch/i.test(c)?'switch':/wlan|\bW\b/i.test(c)?'ap':/tel|\bT\b/i.test(c)?'telefono':'switch')};
+ const filaDe=a=>[a.ip||a.n,a.mac,a.ip&&a.n].filter(Boolean).join('  ');
  // WAN
  let net=null;if(wans.length){net=nodo('internet','Internet',[],{r:'net'})}
  for(const w of wans){
@@ -322,7 +329,7 @@ function construir(d,max){
   const isp=re?nodo(re.t,re.n,[...re.d,gw&&'Gateway '+gw,w.al,...(gw?proto(gw):[]),resp&&'Respaldo',sd.e&&`SD-WAN: ${sd.e=='alive'?'activo':'caído'}${sd.lat?` · ${sd.lat} ms`:''}`],{r:'isp',q:!(ll&&ll.n)}):nodo(ll?(tipoL(ll)=='switch'&&!ll.cap?'router':tipoL(ll)):'router',ll&&ll.n||'Router proveedor',[gw&&'Gateway '+gw,w.al,...(gw?proto(gw):[]),resp&&'Respaldo',sd.e&&`SD-WAN: ${sd.e=='alive'?'activo':'caído'}${sd.lat?` · ${sd.lat} ms`:''}`],{r:'isp',q:!ll});
   une(net,isp,'',caida(w)?'down':'');
   une(isp,cpe,[puerto(w)+(vel(w)?` · ${vel(w)}`:''),w.ip?`${w.ip}/${w.c}`:w.mode&&w.mode!='static'?w.mode.toUpperCase():''].filter(Boolean).join('\n'),caida(w)||sd.e&&sd.e!='alive'?'down':'');
-  const otros=ar.filter(a=>a.ip!=gw).length;if(otros)info.push(`${otros} equipo(s) vistos por ${w.n} no se dibujan.`);
+  w.nodo=isp;
  }
  // Túneles
  for(const v of Object.values(d.vpn)){
@@ -332,7 +339,7 @@ function construir(d,max){
   une(n,cpe,'IPsec'+(v.tot!==undefined?(v.up?' activo':' caído'):''),v.tot!==undefined&&!v.up?'vpndown':'vpn');
  }
  // Redes LAN
- const interna=/^(ssl|naf|l2t)\.|^(modem|mgmt-ha|ha\d*|ha-mgmt)$/i,redes=Object.values(F).filter(i=>!wans.includes(i)&&!tunel(i)&&i.type!='loopback'&&!interna.test(i.n)&&i.red&&!(i.n==d.flink||i.n=='fortilink')&&!i.off).sort((a,b)=>(a.par||a.n).localeCompare(b.par||b.n)||(+a.vlan||0)-(+b.vlan||0));
+ const interna=/^(ssl|naf|l2t)\.|^(modem|mgmt-ha|ha\d*|ha-mgmt)$/i,redes=Object.values(F).filter(i=>!wans.includes(i)&&!tunel(i)&&i.type!='loopback'&&!interna.test(i.n)&&(i.red||conArp.has(i.n))&&!(i.n==d.flink||i.n=='fortilink')&&!i.off).sort((a,b)=>(a.par||a.n).localeCompare(b.par||b.n)||(+a.vlan||0)-(+b.vlan||0));
  // Equipo LLDP conectado a un puerto que pertenece a la red
  const toca=(v,i)=>v.port==i.n||v.port==i.par||(i.mem||[]).includes(v.port)||((F[i.par]||{}).mem||[]).includes(v.port)||[i.n,i.par].some(b=>b&&v.port.startsWith(b)&&/^\d+$/.test(v.port.slice(b.length)));
  const cab={};// puerto físico -> switch
@@ -343,7 +350,7 @@ function construir(d,max){
   if(fsws.length&&(i.par==d.flink||i.par=='fortilink'))padre=fsws[0];
   else if(cab[base])padre=cab[base];
   else if(ll=d.lldp.find(v=>!v.u&&toca(v,i)&&esSw(tipoL(v)))){ll.u=true;const o=op(ll);padre=cab[base]=nodo(o?o.t:'switch',o?o.n:ll.n||'Switch',[...(o?o.d:[]),ll.ip,ll.rp&&'Puerto '+ll.rp,ll.desc&&ll.desc.slice(0,60)],{r:'sw',p:cpe.id});padre.ip=ll.ip;padre.mac=ll.mac;une(cpe,padre,[ll.port,vel(F[ll.port]||i)].filter(Boolean).join(' · '),caida(i)?'down':'')}
-  const nr=nodo('red',i.al||i.n,[i.red.t,i.ip&&'Gateway '+i.ip,i.vlan&&'VLAN '+i.vlan,i.vdom&&i.vdom!='root'&&'VDOM '+i.vdom],{r:'red',p:padre.id});
+  const nr=nodo('red',i.al||i.n,[i.red?i.red.t:'Interfaz sin IP leída',i.ip&&'Gateway '+i.ip,i.vlan&&'VLAN '+i.vlan,i.vdom&&i.vdom!='root'&&'VDOM '+i.vdom],{r:'red',p:padre.id});
   i.nodo=nr;une(padre,nr,padre==cpe?[puerto(i),!i.vlan&&vel(i)].filter(Boolean).join(' · '):i.n,caida(i)?'down':'');
   // Equipos de la red
   const H={},h=ip=>H[ip]=H[ip]||{ip};
@@ -359,13 +366,17 @@ function construir(d,max){
   const rt=lista.filter(x=>x.t=='router'&&!x.n),oa=rt.length==1&&operador(i.al);if(oa){rt[0].t=oa.t;rt[0].n=oa.n;rt[0].red=oa.d}
   for(const x of lista){if(!x.t){x.t=adivina(`${x.n||''} ${x.vci||''}`,`${i.al||''} ${i.n}`)||(VIRT.test(x.mac||'')?'servidor':x.wifi?'movil':'equipo');}x.pr=x.seg?0:/router|switch|ap|servidor|^pe$|nucleo|acceso/.test(x.t)?1:x.n?2:3}
   lista.sort((a,b)=>a.pr-b.pr||(num(a.ip)||0)-(num(b.ip)||0));
-  const corte=lista.length>max?Math.max(0,max-1):lista.length;
-  lista.slice(0,corte).forEach(x=>{const rr=x.ip?cuantos(x.ip):[];const n=nodo(x.t,x.n||T[x.t][0],[...(x.red||[]),x.ip,...(x.ip?proto(x.ip):[]),...rr.slice(0,2).map(z=>'→ '+z),rr.length>2&&`+${rr.length-2} redes`,x.ex,x.wifi&&'WiFi '+x.wifi,!x.n&&x.mac],{r:'host',p:nr.id,q:!x.seg});une(nr,n,'',x.mal?'down':'')});
-  if(corte<lista.length){const g=lista.slice(corte);une(nr,nodo('grupo',`${corte?'+':''}${g.length} equipos`,[g[0].ip&&g[g.length-1].ip&&g.length>1&&'Más equipos en la red'],{r:'host',p:nr.id}))}
+  const corte=Math.min(max,lista.length);
+  lista.slice(0,corte).forEach(x=>{const rr=x.ip?cuantos(x.ip):[];const n=nodo(x.t,x.n||T[x.t][0],[...(x.red||[]),x.ip,...(x.ip?proto(x.ip):[]),...rr.slice(0,2).map(z=>'→ '+z),rr.length>2&&`+${rr.length-2} redes`,x.ex,x.wifi&&'WiFi '+x.wifi,x.mac],{r:'host',p:nr.id,q:!x.seg});une(nr,n,'',x.mal?'down':'')});
+  if(corte<lista.length){const g=lista.slice(corte);une(nr,nodo('lista',`${corte?g.length>1?'Otros ':'Otro ':''}${g.length>1?g.length+' equipos':'equipo'} en ${i.al||i.n}`.replace(/^e/,'E'),g.map(filaDe),{r:'host',p:nr.id}))}
  }
  // Vecinos sin red asociada
  d.lldp.filter(v=>!v.u).forEach(v=>{const o=op(v),n=nodo(tipoL(v),o?o.n:v.n||'Equipo vecino',[...(o?o.d:[]),v.ip,v.rp&&'Puerto '+v.rp],{r:'sw',p:cpe.id});une(cpe,n,v.port)});
  d.ap.filter(a=>!a.u).forEach(a=>{const n=nodo('ap',a.n,[a.ip,a.cl&&a.cl+' clientes'],{r:'sw',p:cpe.id});une(cpe,n,'',a.ok===false?'down':'')});
+ // Ninguna IP del ARP queda fuera: las que no tienen icono se listan junto a su interfaz
+ {const vis=new Set(N.flatMap(n=>n.d.flatMap(t=>t.match(/\d+\.\d+\.\d+\.\d+(?![\d\/])/g)||[]))),falta={};
+  for(const a of d.arp)if(!vis.has(a.ip)){vis.add(a.ip);(falta[a.i]=falta[a.i]||[]).push(a)}
+  for(const k in falta){const i=F[k]||{},p=i.nodo||cpe,l=falta[k].sort((a,b)=>num(a.ip)-num(b.ip)).map(a=>({...a,n:(d.dhcp.find(z=>z.ip==a.ip)||{}).h}));une(p,nodo('lista',`ARP en ${i.al||k}`,l.map(filaDe),{r:p==cpe?'red':p.r=='isp'?'arp':'host',p:p.id}),p==cpe?k:'')}}
  vecinos.filter(v=>!v.ok).forEach(v=>info.push(`${v.t}: el vecino ${v.ip} no está en ninguna red dibujada.`));
  if(!wans.length)info.push('No se detectó ninguna WAN: faltan rutas o el rol WAN en las interfaces.');
  if(!redes.length)info.push('No se detectaron redes LAN con IP.');
@@ -373,16 +384,31 @@ function construir(d,max){
 }
 
 // ---------- Distribución automática ----------
-const W=156,SEP=20,FILA=78,alto=n=>n.t=='texto'?n.n.split('\n').length*18+10:66+14*n.d.length+8,anchoN=n=>n.t=='texto'?Math.max(40,...n.n.split('\n').map(l=>l.length*7.6+16)):W;
+// Cada equipo se dibuja sin recuadro: icono con el texto al lado (red principal) o debajo (equipos de cada red)
+const W=156,SEP=20,FILA=78,FL=25,LC=[96,112],forma=n=>({texto:'texto',lista:'lista',red:'red',internet:'nube'})[n.t]||(/^(isp|vpn|cpe|sw)$/.test(n.r)?'lado':'abajo');
+const filas=n=>n.d.map(l=>{const m=l.match(/^(\S+)(?:\s+((?:[0-9a-f]{2}:){5}[0-9a-f]{2}))?\s*(.*)$/i);return m?[m[1],m[2]||'',m[3]]:[l,'','']}),anchoFila=n=>LC[0]+LC[1]+Math.min(20,filas(n).reduce((a,f)=>Math.max(a,f[2].length),0))*6.2+16;
+const topeN=n=>forma(n)=='lado'?26:forma(n)=='nube'?18:20,topeD=n=>forma(n)=='lado'?30:26;
+// i y d: distancia a cada lado del centro; h: alto total; b: donde nace la línea hacia abajo
+function caja(n){const f=forma(n),k=n.d.length;
+ if(f=='texto'){const w=Math.max(40,...n.n.split('\n').map(l=>l.length*7.6+16))/2,h=n.n.split('\n').length*18+10;return{i:w,d:w,h,b:h}}
+ if(f=='lista'){const c=Math.max(1,Math.ceil(k/FL)),w=c*anchoFila(n)/2,h=28+Math.min(k,FL)*14;return{i:w,d:w,h,b:h}}
+ if(f=='red'){const h=26+14*k+4;return{i:W/2,d:W/2,h,b:h}}
+ if(f=='nube'){const h=72+14*k;return{i:80,d:80,h,b:70}}
+ if(f=='lado'){const w=Math.max(Math.min(n.n.length,topeN(n))*7.5,...n.d.map(t=>Math.min(t.length,topeD(n))*6.500));return{i:34,d:40+w,h:Math.max(54,20+14*k),b:51}}
+ return{i:W/2,d:W/2,h:70+14*k+4,b:70+14*k+4}}
+const alto=n=>caja(n).h;
 function ordenar(){
  const by=r=>S.nodes.filter(n=>n.r==r),cpe=by('cpe')[0],kids=(p,r)=>S.nodes.filter(n=>n.p==p.id&&n.r==r),maxH=l=>l.reduce((a,n)=>Math.max(a,alto(n)),0);
  S.links.forEach(l=>delete l.gx);
  if(!cpe){S.nodes.filter(n=>n.t!='texto').forEach((n,i)=>{n.x=100+(i%5)*(W+60);n.y=(i/5|0)*190});return}
- const cols=n=>Math.min(4,Math.max(1,Math.ceil(Math.sqrt(kids(n,'host').length)))),ancho=n=>cols(n)*(W+SEP);
- const ramas=[...by('sw').map(s=>({s,l:kids(s,'red')})),...kids(cpe,'red').map(r=>({l:[r]}))],wr=b=>Math.max(W+SEP,b.l.reduce((a,r)=>a+ancho(r)+10,0));
- const top=[...by('isp'),...by('vpn')],tw=top.length*(W+90),bw=ramas.reduce((a,b)=>a+wr(b)+14,0),cx=Math.max(tw,bw,W)/2;
+ const esL=n=>n.t=='lista',hos=n=>kids(n,'host').filter(h=>!esL(h)),lis=n=>kids(n,'host').filter(esL),an=n=>caja(n).i+caja(n).d;
+ const cols=n=>Math.min(4,Math.max(1,Math.ceil(Math.sqrt(hos(n).length)))),ancho=n=>Math.max(cols(n)*(W+SEP),esL(n)?an(n)+SEP:0,...lis(n).map(l=>an(l)+2*SEP));
+ const ramas=[...by('sw').map(s=>({s,l:kids(s,'red')})),...kids(cpe,'red').map(r=>({l:[r]}))],wr=b=>Math.max(b.s?270:W+SEP,b.l.reduce((a,r)=>a+ancho(r)+10,0));
+ const top=[...by('isp').flatMap(n=>[n,...kids(n,'arp')]),...by('vpn')],wt=n=>Math.max(esL(n)?0:230,an(n))+44,tw=top.reduce((a,n)=>a+wt(n),0),bw=ramas.reduce((a,b)=>a+wr(b)+14,0),cx=Math.max(tw,bw,W)/2;
  let y=0;const net=by('net')[0],isp=by('isp');
- top.forEach((n,i)=>n.x=cx-tw/2+(i+.5)*(W+90));
+ top.reduce((x,n)=>{n.x=x+22+caja(n).i;return x+wt(n)},cx-tw/2);
+ // Con un solo enlace, el proveedor queda alineado con el CPE
+ if(top.filter(n=>!esL(n)).length==1){const q=cx-top[0].x;top.forEach(n=>n.x+=q)}
  if(net){net.x=isp.length?isp.reduce((a,n)=>a+n.x,0)/isp.length:cx;net.y=0;y=alto(net)+50}
  top.forEach(n=>n.y=y);if(top.length)y+=maxH(top)+FILA+14;
  cpe.x=cx;cpe.y=y;y+=alto(cpe)+FILA;
@@ -390,52 +416,64 @@ function ordenar(){
  let x=cx-bw/2;
  for(const b of ramas){const w=wr(b);if(b.s){b.s.x=x+w/2;b.s.y=ys}
   let z=x+(w-b.l.reduce((a,r)=>a+ancho(r)+10,0))/2;
-  for(const r of b.l){const a=ancho(r),c=cols(r),hh=kids(r,'host');r.x=z+5+a/2;r.y=yr;
-   for(let i=0,yy=yh;i<hh.length;i+=c){const f=hh.slice(i,i+c),x0=r.x-f.length*(W+SEP)/2;
-    f.forEach((n,j)=>{n.x=(i?z+5:x0)+(j+.5)*(W+SEP);n.y=yy;if(i){const l=S.links.find(q=>q.b==n.id&&q.a==r.id);if(l)l.gx=n.x-(W+SEP)/2,l.gy=r.y+alto(r)+22}});yy+=maxH(f)+34}
+  for(const r of b.l){const a=ancho(r),c=cols(r),hh=hos(r);r.x=z+5+a/2;r.y=yr;const zi=r.x-c*(W+SEP)/2;let yl=yh;
+   for(let i=0,yy=yh;i<hh.length;i+=c){const f=hh.slice(i,i+c),x0=r.x-f.length*(W+SEP)/2;yl=yy+maxH(f)+34;
+    f.forEach((n,j)=>{n.x=(i?zi:x0)+(j+.5)*(W+SEP);n.y=yy;if(i){const l=S.links.find(q=>q.b==n.id&&q.a==r.id);if(l)l.gx=n.x-(W+SEP)/2,l.gy=r.y+alto(r)+22}});yy+=maxH(f)+34}
+   // La lista ARP va debajo de los equipos con icono
+   lis(r).forEach(n=>{n.x=r.x;n.y=yl;if(hh.length){const l=S.links.find(q=>q.b==n.id&&q.a==r.id);if(l)l.gx=r.x-Math.max(caja(n).i+4,c*(W+SEP)/2),l.gy=r.y+alto(r)+22}yl+=alto(n)+34});
    z+=a+10}
   x+=w+14}
- const sueltos=S.nodes.filter(n=>!n.r&&n.t!='texto'),mx=Math.max(...S.nodes.filter(n=>n.r).map(n=>n.x));sueltos.forEach((n,i)=>{n.x=mx+W+60;n.y=i*170});
+ const sueltos=S.nodes.filter(n=>!n.r&&n.t!='texto'),mx=Math.max(...S.nodes.filter(n=>n.r).map(n=>n.x+caja(n).d));sueltos.forEach((n,i)=>{n.x=mx+60+caja(n).i;n.y=i*170});
 }
 
 // ---------- Dibujo ----------
 const NS='http://www.w3.org/2000/svg',el=(t,a={},p,tx)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(tx!==undefined)e.textContent=tx;if(p)p.append(e);return e};
-const corta=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,KD={'':['#7b8794',''],down:['#c4161c','3 5'],vpn:['#a85d00','8 5'],vpndown:['#c4161c','8 5'],wifi:['#0b7285','2 5']};
+const corta=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,KD={'':['#1f2933',''],down:['#c4161c','3 5'],vpn:['#a85d00','8 5'],vpndown:['#c4161c','8 5'],wifi:['#0b7285','2 5']};
 const KN={'':'Normal',down:'Caído',vpn:'Túnel VPN',vpndown:'Túnel caído',wifi:'WiFi'};
 function camino(l,a,b){
- let [u,v]=a.y<=b.y?[a,b]:[b,a];const uy=u.y+alto(u);
- if(v.y<uy+8){[u,v]=a.x<=b.x?[a,b]:[b,a];const y1=u.y+30,y2=v.y+30,x1=u.x+W/2,x2=v.x-W/2,m=(x1+x2)/2;return{d:`M${x1} ${y1}H${m}V${y2}H${x2}`,x:m,y:(y1+y2)/2}}
- if(l.gx!==undefined&&l.gy>uy)return{d:`M${u.x} ${uy}V${l.gy}H${l.gx}V${v.y-14}H${v.x}V${v.y}`,x:v.x,y:v.y-14};
+ let [u,v]=a.y<=b.y?[a,b]:[b,a];const uy=u.y+alto(u),ub=u.y+caja(u).b;
+ if(v.y<uy+8){[u,v]=a.x<=b.x?[a,b]:[b,a];const y1=u.y+28,y2=v.y+28,x1=u.x+caja(u).d+4,x2=v.x-caja(v).i-2,m=(x1+x2)/2;return{d:`M${x1} ${y1}H${m}V${y2}H${x2}`,x:m,y:(y1+y2)/2,c:true}}
+ if(l.gx!==undefined&&l.gy>uy)return{d:`M${u.x} ${ub}V${l.gy}H${l.gx}V${v.y-14}H${v.x}V${v.y}`,x:v.x,y:v.y-14};
  // El codo va junto al extremo que no es el CPE, donde se escribe la etiqueta
  const arriba=v.r=='cpe',m=arriba?v.y-24:Math.max(uy+14,Math.min(v.y-20,uy+22)),tx=arriba?u.x:v.x,ty=arriba?(uy+m)/2:(m+v.y)/2;
- return{d:`M${u.x} ${uy}V${m}H${v.x}V${v.y}`,x:tx,y:ty};
+ return{d:`M${u.x} ${ub}V${m}H${v.x}V${v.y}`,x:tx,y:ty};
 }
+// Colores de los esquemas de red: nombre en rojo, IP en azul y el resto en negro
+const ROJO='#d0021b',AZUL='#0b22d6',NEGRO='#111827',REIP=/(\d+\.\d+\.\d+\.\d+(?:\/\d+)?)/;
+const partes=(e,t,neg)=>t.split(REIP).forEach((p,i)=>{if(p)el('tspan',i%2?{fill:AZUL,'font-weight':700}:neg?{'font-weight':700}:{},e,p)});
+const NUBE='M34 62C8 64 2 40 24 36 20 14 50 6 64 18 78-2 114 2 116 22c24-6 40 12 28 26-4 14-22 16-32 12-10 10-34 12-46 2-8 6-24 6-32 0z';
 function dibujo(final){
- const M=28,ns=S.nodes,H=66,titulo=$('cli').value.trim(),f=$('fec').value.split('-').reverse().join('-');
- const x0=Math.min(0,...ns.map(n=>n.x-anchoN(n)/2))-M,x1=Math.max(420,...ns.map(n=>n.x+anchoN(n)/2))+M,y0=Math.min(0,...ns.map(n=>n.y))-M-H,y1=Math.max(200,...ns.map(n=>n.y+alto(n)))+M;
- const w=x1-x0,h=y1-y0,s=el('svg',{xmlns:NS,viewBox:`${x0} ${y0} ${w} ${h}`,width:w,height:h,'font-family':'Segoe UI, Arial, sans-serif',role:'group','aria-label':'Topología lógica'});
+ const M=34,ns=S.nodes,H=76,titulo=$('cli').value.trim(),f=$('fec').value.split('-').reverse().join('-');
+ const x0=Math.min(0,...ns.map(n=>n.x-caja(n).i))-M,x1=Math.max(420,...ns.map(n=>n.x+caja(n).d))+M,y0=Math.min(0,...ns.map(n=>n.y))-M-H,y1=Math.max(200,...ns.map(n=>n.y+alto(n)))+M;
+ const w=x1-x0,h=y1-y0,s=el('svg',{xmlns:NS,viewBox:`${x0} ${y0} ${w} ${h}`,width:w,height:h,'font-family':'Arial, Helvetica, sans-serif',role:'group','aria-label':'Topología lógica'});
  el('rect',{x:x0,y:y0,width:w,height:h,fill:'#fff'},s);
- el('rect',{x:x0,y:y0,width:w,height:5,fill:'#c4161c'},s);
- el('text',{x:x0+M,y:y0+38,'font-size':20,'font-weight':700,fill:'#172230'},s,'Topología lógica'+(titulo?' – '+titulo:''));
- if(f)el('text',{x:x0+M,y:y0+58,'font-size':12,fill:'#586677'},s,f);
+ el('rect',{x:x0+6,y:y0+6,width:w-12,height:h-12,fill:'none',stroke:'#111','stroke-width':1.2},s);
+ el('text',{x:x0+w/2,y:y0+48,'text-anchor':'middle','font-size':26,'font-weight':700,fill:'#000'},s,(titulo||'Topología lógica').toUpperCase());
+ el('text',{x:x0+w/2,y:y0+68,'text-anchor':'middle','font-size':12,fill:'#374151'},s,[titulo&&'Topología lógica',f].filter(Boolean).join(' · '));
  const by=Object.fromEntries(ns.map(n=>[n.id,n])),et=[];
  for(const l of S.links){const a=by[l.a],b=by[l.b];if(!a||!b)continue;const c=camino(l,a,b),[co,da]=KD[l.k]||KD[''],on=!final&&sel==l.id,g=el('g',final?{}:{'data-l':l.id},s);
   if(!final)el('path',{d:c.d,fill:'none',stroke:'#fff','stroke-width':14,'stroke-opacity':0,'pointer-events':'stroke'},g);
-  el('path',{d:c.d,fill:'none',stroke:on?'#1769c2':co,'stroke-width':on?4:2,'stroke-dasharray':da,'stroke-linejoin':'round'},g);
+  el('path',{d:c.d,fill:'none',stroke:on?'#1769c2':co,'stroke-width':on?4:1.8,'stroke-dasharray':da,'stroke-linejoin':'round'},g);
+  // Enlace caído: cruz roja, como en los esquemas
+  if(/down$/.test(l.k))el('path',{d:`M${c.x-7} ${c.y-7}l14 14m0-14l-14 14`,stroke:ROJO,'stroke-width':3.4,'stroke-linecap':'round'},g);
   if(l.l)et.push([l,c,co])}
- for(const n of ns.filter(n=>n.t=='texto')){const w=anchoN(n),on=!final&&sel==n.id,g=el('g',{transform:`translate(${n.x-w/2} ${n.y})`,...(final?{}:{'data-n':n.id,tabindex:0,role:'button','aria-label':'Texto: '+n.n})},s);
-  el('rect',{class:'caja',width:w,height:alto(n),rx:6,fill:'#fff','fill-opacity':.85,stroke:on?'#1769c2':'none','stroke-width':3},g);
-  n.n.split('\n').forEach((t,j)=>el('text',{x:w/2,y:18+18*j,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#172230'},g,t))}
- for(const n of ns.filter(n=>n.t!='texto')){const [,col,ic]=T[n.t],h=alto(n),on=!final&&(sel==n.id||une==n.id),g=el('g',{transform:`translate(${n.x-W/2} ${n.y})`,...(final?{}:{'data-n':n.id,tabindex:0,role:'button','aria-label':`${T[n.t][0]}: ${n.n}. ${n.d.join(', ')}`})},s);
-  el('rect',{class:'caja',width:W,height:h,rx:10,fill:n.t=='red'?'#f4f7fa':'#fff',stroke:on?'#1769c2':'#cbd5df','stroke-width':on?3:1.2},g);
-  const i=el('g',{transform:`translate(${W/2-22} 5) scale(.92)`,fill:'none',stroke:col,'stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'},g);i.innerHTML=ic;
-  el('text',{x:W/2,y:62,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#172230'},g,corta(n.n,20));
-  n.d.forEach((t,j)=>el('text',{x:W/2,y:77+14*j,'text-anchor':'middle','font-size':11,fill:'#586677'},g,corta(t,26)));
-  if(!final&&n.q){el('circle',{cx:W-13,cy:13,r:8,fill:'#fff4dc',stroke:'#d98e04'},g);el('text',{x:W-13,y:17,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#8a5a00'},g,'?')}
-  el('title',{},g,[T[n.t][0]+': '+n.n,...n.d,...(n.q&&!final?['Tipo supuesto: revísalo']:[])].join('\n'))}
- for(const [l,c,co] of et){const ls=l.l.split('\n').slice(0,3),w=Math.max(...ls.map(t=>t.length))*6+12,h=ls.length*13+5,g=el('g',{...(final?{}:{'data-l':l.id})},s);
-  el('rect',{x:c.x-w/2,y:c.y-h/2,width:w,height:h,rx:4,fill:'#fff','fill-opacity':.94},g);
-  ls.forEach((t,j)=>el('text',{x:c.x,y:c.y-h/2+12.500+13*j,'text-anchor':'middle','font-size':10.500,'font-weight':600,fill:l.k?co:'#3b4a5c'},g,t))}
+ for(const n of ns){const F=forma(n),c=caja(n),on=!final&&(sel==n.id||une==n.id),g=el('g',{transform:`translate(${n.x} ${n.y})`,...(final?{}:{'data-n':n.id,tabindex:0,role:'button','aria-label':F=='texto'?'Texto: '+n.n:`${T[n.t][0]}: ${n.n}. ${n.d.join(', ')}`})},s);
+  const tx=(x,y,t,o,mix)=>{const e=el('text',{x,y,...o},g,mix?undefined:t);if(mix)partes(e,t,mix==2);return e},cen={'text-anchor':'middle'},nom={'font-size':13,'font-weight':700,fill:ROJO},dat={'font-size':11,fill:NEGRO};
+  // Zona de selección. Las redes, listas y textos muestran su recuadro
+  el('rect',{class:'caja',x:-c.i-(F=='lado'?4:0),y:F=='lado'||F=='abajo'?-4:0,width:c.i+c.d+(F=='lado'?8:0),height:c.h+(F=='lado'||F=='abajo'?6:0),rx:F=='red'?4:6,fill:F=='red'?'#dcfadc':'#fff','fill-opacity':F=='red'||F=='lista'?1:F=='texto'?.85:0,stroke:on?'#1769c2':F=='red'?'#1fa01f':F=='lista'?'#6b7280':'none','stroke-width':on?3:1.4,'pointer-events':'all'},g);
+  if(F=='texto')n.n.split('\n').forEach((t,j)=>tx(0,18+18*j,t,{...cen,'font-size':14,'font-weight':700,fill:NEGRO}));
+  else if(F=='red'){tx(0,18,corta(n.n,20),{...cen,...nom});n.d.forEach((t,j)=>tx(0,34+14*j,corta(t,26),{...cen,...dat},1))}
+  else if(F=='nube'){el('path',{d:NUBE,transform:'translate(-80 0)',fill:'#e8f3fb',stroke:'#5b8fb0','stroke-width':1.6},g);tx(0,41,corta(n.n,18),{...cen,'font-size':14,'font-weight':700,fill:NEGRO});n.d.forEach((t,j)=>tx(0,82+14*j,corta(t,26),{...cen,...dat},1))}
+  else if(F=='lista'){const af=anchoFila(n);tx(-c.i+10,18,corta(n.n,40),nom);filas(n).forEach((q,j)=>{const x=-c.i+10+Math.floor(j/FL)*af,y=36+14*(j%FL);tx(x,y,q[0],{...dat,'font-weight':700,fill:REIP.test(q[0])?AZUL:NEGRO});if(q[1])tx(x+LC[0],y,q[1],{...dat,'font-size':10.500});if(q[2])tx(x+(q[1]?LC[0]+LC[1]:LC[0]),y,corta(q[2],20),dat)})}
+  else{const i=el('g',{transform:'translate(-32 0)'},g);i.innerHTML=T[n.t][2];
+   if(F=='lado'){const y=Math.max(14,30-7*n.d.length);tx(40,y,corta(n.n,topeN(n)),nom);n.d.forEach((t,j)=>tx(40,y+15+14*j,corta(t,topeD(n)),dat,1))}
+   else{tx(0,66,corta(n.n,20),{...cen,...nom});n.d.forEach((t,j)=>tx(0,81+14*j,corta(t,26),{...cen,...dat},1))}}
+  if(!final&&n.q){el('circle',{cx:30,cy:2,r:8,fill:'#fff4dc',stroke:'#d98e04'},g);el('text',{x:30,y:6,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#8a5a00'},g,'?')}
+  if(F!='texto')el('title',{},g,[T[n.t][0]+': '+n.n,...n.d,...(n.q&&!final?['Tipo supuesto: revísalo']:[])].join('\n'))}
+ // Puertos e IP del enlace, al lado de la línea
+ for(const [l,c,co] of et){const ls=l.l.split('\n').slice(0,3),w=Math.max(...ls.map(t=>t.length))*6+8,h=ls.length*13+4,g=el('g',{...(final?{}:{'data-l':l.id})},s),x=c.c?c.x-w/2:c.x+(/down$/.test(l.k)?11:5);
+  el('rect',{x,y:c.y-h/2,width:w,height:h,rx:3,fill:'#fff','fill-opacity':.9},g);
+  ls.forEach((t,j)=>partes(el('text',{x:x+4,y:c.y-h/2+12+13*j,'font-size':10.500,'font-weight':700,fill:l.k?co:NEGRO},g),t,2))}
  return{s,w,h};
 }
 function pintar(){
@@ -445,6 +483,7 @@ function pintar(){
  try{sessionStorage.setItem('topologia',JSON.stringify(proyecto()))}catch(e){}
 }
 function ajustar(){const {w,h}=dibujo(true),z=$('lienzo');zoom=Math.max(.15,Math.min(1.2,(z.clientWidth-4)/w,(z.clientHeight-4)/h));pintar()}
+const tope=n=>n.t=='lista'?1000:8;
 const antes=()=>{hist.push(JSON.stringify({nodes:S.nodes,links:S.links}));if(hist.length>40)hist.shift();tocado=true};
 const nota=(t,mal)=>{$('msg').textContent=t;$('msg').className=mal?'bad':''};
 
@@ -455,7 +494,7 @@ function panel(){
  const campo=(t,e,v,fn)=>{const b=document.createElement('label');b.textContent=t;e.value=v;let ini=false;e.addEventListener(e.tagName=='SELECT'?'change':'input',()=>{if(!ini){antes();ini=true}fn(e.value);pintar()});b.append(e);g.append(b)};
  const sel2=o=>{const s=document.createElement('select');for(const k in o)s.add(new Option(o[k],k));return s},area=()=>{const a=document.createElement('textarea');a.rows=3;return a},bt=(t,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;f.append(b);return b};
  if(n&&n.t=='texto')campo('Texto',area(),n.n,v=>{n.n=v.slice(0,300)||' '});
- else if(n){campo('Tipo de equipo',sel2(Object.fromEntries(Object.entries(T).filter(([k])=>k!='texto').map(([k,v])=>[k,v[0]]))),n.t,v=>{n.t=v;n.q=false});campo('Nombre',document.createElement('input'),n.n,v=>{n.n=v});campo('Datos, uno por línea',area(),n.d.join('\n'),v=>{n.d=v.split('\n').map(z=>z.trim()).filter(Boolean).slice(0,8)});
+ else if(n){campo('Tipo de equipo',sel2(Object.fromEntries(Object.entries(T).filter(([k])=>k!='texto').map(([k,v])=>[k,v[0]]))),n.t,v=>{n.t=v;n.q=false});campo('Nombre',document.createElement('input'),n.n,v=>{n.n=v});campo('Datos, uno por línea',area(),n.d.join('\n'),v=>{n.d=v.split('\n').map(z=>z.trim()).filter(Boolean).slice(0,tope(n))});
   if(n.q)bt('El tipo es correcto',()=>{antes();n.q=false;panel();pintar()})}
  else{campo('Tipo de enlace',sel2(KN),l.k,v=>{l.k=v});campo('Etiqueta (máx. 3 líneas)',area(),l.l,v=>{l.l=v})}
  bt('Eliminar',borrar);p.append(h,g,f);
@@ -506,8 +545,8 @@ function menu(titulo,items,x,y){const m=$('menu'),t=document.createElement('stro
  m.replaceChildren(t,...items.filter(Boolean).map(([tx,fn,c])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=tx;b.className=c||'';b.onclick=()=>{cerrarMenu();fn()};return b}));
  ubicar(x,y);m.querySelector('button').focus({preventScroll:true})}
 // Cuadro para escribir en el mismo lugar del clic
-function escribir(titulo,valor,x,y,fn){const m=$('menu'),l=document.createElement('label'),a=document.createElement('textarea'),f=document.createElement('div'),g=document.createElement('button'),c=document.createElement('button');
- m.setAttribute('role','dialog');m.setAttribute('aria-label',titulo);l.textContent=titulo;a.rows=3;a.maxLength=300;a.value=valor;l.append(a);f.className='fila';g.type=c.type='button';g.textContent='Guardar';g.className='pri';c.textContent='Cancelar';f.append(g,c);m.replaceChildren(l,f);
+function escribir(titulo,valor,x,y,fn,largo){const m=$('menu'),l=document.createElement('label'),a=document.createElement('textarea'),f=document.createElement('div'),g=document.createElement('button'),c=document.createElement('button');
+ m.setAttribute('role','dialog');m.setAttribute('aria-label',titulo);l.textContent=titulo;a.rows=largo?10:3;a.maxLength=largo?30000:300;a.value=valor;l.append(a);f.className='fila';g.type=c.type='button';g.textContent='Guardar';g.className='pri';c.textContent='Cancelar';f.append(g,c);m.replaceChildren(l,f);
  const ok=()=>{const v=a.value.trim();cerrarMenu();fn(v)};g.onclick=ok;c.onclick=cerrarMenu;a.onkeydown=e=>{if(e.key=='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();ok()}};
  ubicar(x,y);a.focus({preventScroll:true});a.setSelectionRange(a.value.length,a.value.length)}
 $('menu').addEventListener('keydown',e=>{if(e.key=='Escape'){e.stopPropagation();return cerrarMenu()}
@@ -537,7 +576,7 @@ function menuDe(id,x,y){
   ls.length>1&&['Desconectar de…',()=>{vuelve=id;menu('Desconectar de',ls.map(q=>[nom(otro(q)),()=>quita(q)]),x,y)}],
   ['Cambiar nombre',()=>escribir('Nombre',n.n,x,y,v=>{if(v)cambio(()=>{const o=operador(v);if(o&&o.ex)poner(n,o);else n.n=v.replace(/\s+/g,' ').slice(0,80)})})],
   RED&&n.t!='firewall'&&n.t!='red'&&['Elegir equipo de la red…',()=>buscar(x,y,o=>cambio(()=>poner(n,o)))],
-  ['Agregar o editar texto',()=>escribir('Texto del equipo, una línea por dato (máx. 8)',n.d.join('\n'),x,y,v=>cambio(()=>n.d=v.split('\n').map(z=>z.trim()).filter(Boolean).slice(0,8)))],
+  ['Agregar o editar texto',()=>escribir(n.t=='lista'?'Un equipo por línea: IP, MAC y nombre':'Texto del equipo, una línea por dato (máx. 8)',n.d.join('\n'),x,y,v=>cambio(()=>n.d=v.split('\n').map(z=>z.trim()).filter(Boolean).slice(0,tope(n))),n.t=='lista')],
   ['Eliminar equipo',borrar,'rojo']],x,y);
 }
 function menuVacio(p,x,y){
@@ -546,7 +585,7 @@ function menuVacio(p,x,y){
   ['Agregar equipo…',()=>menu('Tipo de equipo',Object.keys(T).filter(k=>k!='texto').map(k=>[T[k][0],()=>pon({t:k,n:T[k][0]})]),x,y)],
   RED&&['Agregar equipo de la red…',()=>buscar(x,y,o=>pon({t:o.t,n:o.n,d:o.d}))]],x,y);
 }
-$('ag').onclick=()=>{antes();const t=$('nt').value,r=S.nodes.length?Math.max(...S.nodes.map(n=>n.x)):0,n={id:'n'+seq++,t,n:T[t][0],d:[],x:S.nodes.length?r+W+40:200,y:0};S.nodes.push(n);sel=n.id;panel();ajustar();nota('Equipo agregado a la derecha. Edítalo abajo y usa "Conectar" para unirlo.')};
+$('ag').onclick=()=>{antes();const t=$('nt').value,r=S.nodes.length?Math.max(...S.nodes.map(n=>n.x+caja(n).d)):0,n={id:'n'+seq++,t,n:T[t][0],d:[],x:S.nodes.length?r+W/2+40:200,y:0};S.nodes.push(n);sel=n.id;panel();ajustar();nota('Equipo agregado a la derecha. Edítalo abajo y usa "Conectar" para unirlo.')};
 const modo=(c,t)=>{const on=une!==null&&corte==c;une=on?null:'';corte=c;nota(on?'':t);pintar()};
 $('un').onclick=()=>modo(false,'Elige el primer equipo.');
 $('ds').onclick=()=>modo(true,'Elige la línea que quieres quitar, o los dos equipos que une.');
@@ -571,7 +610,7 @@ $('png').onclick=()=>{const {t,w,h}=xml(),u=URL.createObjectURL(new Blob([t],{ty
 const proyecto=()=>({v:1,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links});
 function abrir(p){
  if(!p||!Array.isArray(p.nodes)||!Array.isArray(p.links))throw 0;
- const s=(x,n)=>String(x??'').slice(0,n),f=x=>Number.isFinite(x)?x:0,ids={},nodes=p.nodes.slice(0,2000).map(n=>{const id='n'+seq++;ids[n.id]=id;return{id,t:Object.hasOwn(T,n.t)?n.t:'equipo',n:s(n.n,n.t=='texto'?300:80),d:(Array.isArray(n.d)?n.d:[]).slice(0,10).map(x=>s(x,120)),x:f(n.x),y:f(n.y),q:!!n.q,...(n.r?{r:s(n.r,8)}:{}),p0:n.p}});
+ const s=(x,n)=>String(x??'').slice(0,n),f=x=>Number.isFinite(x)?x:0,ids={},nodes=p.nodes.slice(0,2000).map(n=>{const id='n'+seq++;ids[n.id]=id;return{id,t:Object.hasOwn(T,n.t)?n.t:'equipo',n:s(n.n,n.t=='texto'?300:80),d:(Array.isArray(n.d)?n.d:[]).slice(0,n.t=='lista'?1000:10).map(x=>s(x,120)),x:f(n.x),y:f(n.y),q:!!n.q,...(n.r?{r:s(n.r,8)}:{}),p0:n.p}});
  nodes.forEach(n=>{if(ids[n.p0])n.p=ids[n.p0];delete n.p0});
  const links=p.links.filter(l=>ids[l.a]&&ids[l.b]).map(l=>({id:'l'+seq++,a:ids[l.a],b:ids[l.b],l:s(l.l,200),k:Object.hasOwn(KD,l.k)?l.k:'',...(Number.isFinite(l.gx)&&Number.isFinite(l.gy)?{gx:l.gx,gy:l.gy}:{})}));
  S={nodes,links};$('cli').value=s(p.cli,60);if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;panel();ajustar();
@@ -583,7 +622,7 @@ $('fj').onchange=async()=>{const f=$('fj').files[0];$('fj').value='';if(!f||(toc
 // ---------- Tablas con el detalle ----------
 function tablas(d){
  const o=$('tablas');o.replaceChildren();
- const tb=(t,cab,f)=>{if(!f.length)return;const x=document.createElement('details'),s=document.createElement('summary'),w=document.createElement('div'),b=document.createElement('table');s.textContent=`${t} (${f.length})`;w.className='tabla';const r=(c,e)=>{const tr=b.insertRow();c.forEach(v=>{const z=document.createElement(e);z.textContent=v??'';tr.append(z)})};r(cab,'th');f.forEach(c=>r(c,'td'));w.append(b);x.append(s,w);o.append(x)};
+ const tb=(t,cab,f)=>{if(!f.length)return;const x=document.createElement('details'),s=document.createElement('summary'),w=document.createElement('div'),b=document.createElement('table');s.textContent=`${t} (${f.length})`;x.open=t=='Tabla ARP';w.className='tabla';const r=(c,e)=>{const tr=b.insertRow();c.forEach(v=>{const z=document.createElement(e);z.textContent=v??'';tr.append(z)})};r(cab,'th');f.forEach(c=>r(c,'td'));w.append(b);x.append(s,w);o.append(x)};
  tb('Interfaces',['Interfaz','Alias','IP','VLAN','Puerto','Estado','Velocidad'],Object.values(d.ifs).filter(i=>i.ip||i.fis||i.vlan).map(i=>[i.n,i.al,i.ip&&`${i.ip}/${i.c}`,i.vlan,i.par,i.off?'deshabilitada':i.st,i.vel]));
  tb('Rutas',['Código','Destino','Gateway','Interfaz','Distancia','Estado'],d.rt.map(r=>[r.cod,r.dst,r.gw,r.dev,r.dist,r.act?'Activa':'Inactiva']));
  tb('Rutas estáticas configuradas',['Destino','Gateway','Interfaz','Distancia'],d.est.map(r=>[r.dst,r.gw,r.dev,r.dist]));
