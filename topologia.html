@@ -5,13 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Topología lógica – Mercado Empresas</title>
 <style>
-:root{--bg:#eef1f5;--card:#fff;--field:#f8fafc;--tx:#172230;--mu:#586677;--ln:#d5dde6;--ac:#c4161c;--on:#fff;--er:#fdeced;--wa:#d98e04;--in:#eaf3fd;--inl:#1769c2;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--in:#172b40;--inl:#5aa9ff;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#10151c;--card:#19212b;--field:#111821;--tx:#e8edf3;--mu:#98a6b6;--ln:#2d3946;--ac:#ff6b6f;--on:#1b0b0c;--er:#3a1d22;--in:#172b40;--inl:#5aa9ff;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 24px;background:var(--card);border-bottom:3px solid var(--ac)}
-header div{margin-right:auto}h1{margin:0;font-size:1.3rem}header p{margin:0;color:var(--mu)}
 main{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;align-items:start;max-width:1700px;margin:auto;padding:20px 24px}
 .panel,details{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin:0 0 14px;padding:16px;min-width:0}
 h2{margin:0 0 10px;font-size:1rem}summary{cursor:pointer;font-weight:700}
@@ -20,14 +13,14 @@ input,select,textarea,button,a.b{font:inherit;color:var(--tx);background:var(--f
 input:not([type=checkbox]),select,textarea{width:100%}textarea{resize:vertical}
 #txt,code{font-family:"Cascadia Code",Consolas,monospace;font-size:12px}
 button,a.b{cursor:pointer;font-weight:600;text-decoration:none}button:hover:enabled,a.b:hover{border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}
-button.pri,button.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+button.pri{background:var(--ac);border-color:var(--ac);color:var(--on)}
 :is(input,select,textarea,button,a,summary):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sub{margin:10px 0 0;padding:10px 12px;box-shadow:none;background:var(--field)}.sub summary{font-weight:600}
 .cmd{flex-direction:row;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer}.cmd input{flex:none;margin-top:3px;accent-color:var(--ac)}.cmd code{color:var(--tx);overflow-wrap:anywhere}.cmd span{display:block}
 .cmd .av{color:var(--wa)}h3{margin:12px 0 2px;font-size:.85rem}.nota{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
 #msg{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--inl);background:var(--in);margin:0 0 14px}#msg.bad{border-color:var(--ac);background:var(--er)}#msg:empty{display:none}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools select{width:auto}.tools i{flex:1}#bp{color:var(--ac)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools select{width:auto}.tools i{flex:1}
 #lienzo{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow:auto;height:min(72vh,820px);touch-action:pan-x pan-y}
 #lienzo svg{display:block;margin:auto}#lienzo [data-n]{cursor:grab;touch-action:none}#lienzo [data-l]{cursor:pointer}
 #lienzo g:focus{outline:none}#lienzo [data-n]:focus-visible .caja{stroke:#1769c2;stroke-width:3}
@@ -55,12 +48,27 @@ table.cmp{table-layout:fixed;min-width:520px}.cmp :is(td,th){overflow-wrap:anywh
 #informe table{width:100%;border-collapse:collapse;font-size:8pt}#informe thead{display:table-header-group}#informe tr{break-inside:avoid}#informe th{background:#eef1f5;color:#111827;font-weight:700}#informe :is(th,td){padding:3px 5px;border:1px solid #cfd6de;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 #informe pre{margin:0;padding:8px;border:1px solid #cfd6de;background:#f8fafc;color:#111;font:7.5pt/1.4 Consolas,"Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
 #informe .dib{margin:0;break-before:page;break-after:page;break-inside:avoid}#informe .dib svg{display:block;width:100%;height:262mm}#informe .ap{page:apaisada}#informe .ap svg{height:176mm}#informe .anc table{font-size:7pt}#informe .dib:last-child{break-after:auto}}
+/* Dibujo */
+main{padding-top:16px}main.solo{grid-template-columns:minmax(0,1fr)}main.solo #pasos{display:none}
+.visor{container-type:inline-size;margin-bottom:14px}.vtop{display:flex;flex-wrap:wrap;gap:10px;align-items:start;margin-bottom:10px}.vtop #msg{flex:1 1 320px;margin:0;min-width:0;padding:8px 14px}.arch{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#msg b{font-weight:600}#msg details{margin:0;padding:0;border:0;background:none;display:inline}#msg summary{display:inline;margin-left:10px;font-weight:600;color:var(--inl);text-decoration:underline;text-underline-offset:3px;list-style:none}#msg summary::-webkit-details-marker{display:none}#msg details>div{margin-top:6px;max-height:30vh;overflow:auto}
+.visor :is(.arch,.tools) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;min-width:38px;padding:7px 10px}.visor .tx:empty{display:none}
+.gr{display:inline-flex;gap:4px}.gr select{width:150px}.tools label{display:block}.tools label select{font-weight:600;max-width:240px}
+.marco{position:relative}.zoom{position:absolute;right:18px;bottom:18px;z-index:2;padding:4px;background:var(--card);border:1px solid var(--ln);border-radius:10px;box-shadow:0 2px 10px #0003}.zoom button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-color:transparent;background:none}.zoom button.on{background:var(--sel)}.marco:has(#vacio:not([hidden])) #lienzo svg{visibility:hidden}main.solo #lienzo{height:max(420px,calc(100vh - 124px))}
+#lienzo{height:max(420px,calc(100vh - 262px))}
+#vacio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;pointer-events:none;color:#374151}#vacio h2{margin:0;color:#111827;font-size:1.1rem}#vacio p{margin:0 0 6px;max-width:440px}#vacio button{pointer-events:auto;background:#fff;color:#172230;border-color:#b6c1cd}
+@container(max-width:1080px){.tools .tx{display:none}#pan .tx{display:inline}}
+@container(max-width:640px){.arch .tx{display:none}:is(#png,#svg) .tx{display:inline}#png .largo{display:none}#vis{flex:1}.arch{margin:0}.gr select{width:120px}.tools i{display:none}.visor :is(.arch,.tools) button{min-height:42px;min-width:42px}}
+body.pleno{overflow:hidden}.pleno .visor{position:fixed;inset:0;z-index:15;margin:0;padding:12px;background:var(--bg);display:flex;flex-direction:column}.pleno .marco{flex:1;min-height:0}.pleno #lienzo{height:100%}.pleno .visor>.nota{display:none}.pleno #insp{max-height:34vh;overflow:auto;margin-bottom:0}
+@media(max-width:1000px){#lienzo,main.solo #lienzo{height:62vh}}
+.cmd .av,.nota.av,#cres .avs,.cmp .n.rev{color:var(--wat)}.cmp .n.bien{color:var(--okl)}#cres .ver{border-color:var(--okl)}
 </style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><div><h1>Topología lógica</h1><p>ClaroVTR Mercado Empresas · FortiGate, Cisco y Huawei</p></div><a class="b" href="index.html">Generador de configuración</a><button type="button" id="theme">Cambiar tema</button></header>
+<header class="cab"><div class="tit"><h1>Topología lógica</h1><p>ClaroVTR Mercado Empresas</p></div><nav class="paginas" aria-label="Páginas"><a href="index.html">Generador</a><a href="configuraciones.html">Tipos de configuración</a><a href="topologia.html" aria-current="page">Topología</a></nav><button type="button" id="theme" aria-label="Cambiar tema" title="Cambiar tema"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.800 9.800z"/></svg></button></header>
 <main>
-<div>
+<div id="pasos">
 <section class="panel"><h2>1. Datos del dibujo</h2><div class="g2">
 <label>Cliente<input id="cli" maxlength="60" placeholder="ej. CLIENTE-SUCURSAL"></label>
 <label>Fecha<input id="fec" type="date"></label></div></section>
@@ -72,15 +80,9 @@ table.cmp{table-layout:fixed;min-width:520px}.cmp :is(td,th){overflow-wrap:anywh
 <div class="fila"><button type="button" id="cc">Copiar comandos</button></div>
 <p class="nota" id="cn" role="status"></p>
 </details>
-<details id="redp"><summary>Red del operador (opcional)</summary>
-<p class="nota">Carga la lista de equipos de red para reconocer los PE, equipos de agregación y switches de acceso por su nombre. Es un archivo CSV con las columnas nombre, ip, modelo, sitio y tipo. Se guarda solo en este navegador.</p>
-<p id="rede" role="status"></p><p id="pesn"></p>
-<div class="fila"><button type="button" id="redc">Cargar red</button><button type="button" id="redq" hidden>Quitar red</button><button type="button" id="pesq" hidden>Olvidar PE y modelos</button><input type="file" id="redf" accept=".csv,text/csv" hidden></div>
-</details>
 <section class="panel"><h2>3. Salida del equipo</h2>
 <label>Pega todo junto, incluidas las líneas con los comandos<textarea id="txt" rows="12" spellcheck="false" placeholder="FGT # get system status&#10;Version: FortiGate-60F v7.2.5…"></textarea></label>
 <div class="fila"><button type="button" id="an" class="pri">Dibujar topología</button><button type="button" id="ej" title="Carga datos simulados y los dibuja">Probar con un ejemplo</button></div>
-<label id="eqb" style="margin-top:12px" hidden>Equipo a dibujar<select id="eqs"></select></label>
 <div class="g2" style="margin-top:12px"><label>Equipos de cada red<select id="max"><option value="">Todos con icono, sin límite</option><option value="8">Agrupar en listas si son más de 8</option></select></label></div>
 <p class="nota">Todo se procesa en este navegador. Las claves que aparezcan en el texto se ocultan al dibujar.</p>
 </section>
@@ -90,18 +92,26 @@ table.cmp{table-layout:fixed;min-width:520px}.cmp :is(td,th){overflow-wrap:anywh
 <label>Salida del equipo vecino<textarea id="tve" rows="7" spellcheck="false" placeholder="SWITCH#show version"></textarea></label>
 <div class="fila"><button type="button" id="co">Agregar modelos</button></div>
 </details>
+<details id="redp"><summary>Red del operador (opcional)</summary>
+<p class="nota">Carga la lista de equipos de red para reconocer los PE, equipos de agregación y switches de acceso por su nombre. Es un archivo CSV con las columnas nombre, ip, modelo, sitio y tipo. Se guarda solo en este navegador.</p>
+<p id="rede" role="status"></p><p id="pesn"></p>
+<div class="fila"><button type="button" id="redc">Cargar red</button><button type="button" id="redq" hidden>Quitar red</button><button type="button" id="pesq" hidden>Olvidar PE y modelos</button><input type="file" id="redf" accept=".csv,text/csv" hidden></div>
+</details>
 </div>
 <div>
-<div id="msg" role="status"></div>
-<div class="tools">
-<select id="nt" aria-label="Tipo de equipo para agregar"></select><button type="button" id="ag">Agregar</button><button type="button" id="un" aria-pressed="false">Conectar</button><button type="button" id="ds" aria-pressed="false">Desconectar</button><button type="button" id="au">Ordenar</button><button type="button" id="dz">Deshacer</button>
+<section class="visor" id="visor" aria-label="Dibujo">
+<div class="vtop"><div id="msg" role="status"></div>
+<div class="arch"><button type="button" id="png" class="pri" title="Descargar PNG" aria-label="Descargar PNG"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="tx"><span class="largo">Descargar </span>PNG</span></button><button type="button" id="svg" title="Descargar SVG" aria-label="Descargar SVG"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="tx">SVG</span></button><button type="button" id="gj" title="Guardar proyecto" aria-label="Guardar proyecto"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v14H4V3zM8 3v5h7V3M8 21v-7h8v7"/></svg><span class="tx">Guardar</span></button><button type="button" id="aj" title="Abrir proyecto" aria-label="Abrir proyecto"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3zM3 11h18"/></svg><span class="tx">Abrir</span></button><button type="button" id="bp" class="suave" title="Borrar proyecto" aria-label="Borrar proyecto"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="tx">Borrar</span></button><input type="file" id="fj" accept=".json,application/json" hidden></div></div>
+<div class="tools"><button type="button" id="pan" title="Ocultar pasos" aria-label="Ocultar pasos" aria-expanded="true" aria-controls="pasos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="tx">Ocultar pasos</span></button><label id="eqb" hidden><span class="solo-voz">Equipo a dibujar</span><select id="eqs" title="Equipo a dibujar"></select></label>
+<span class="gr"><select id="nt" aria-label="Tipo de equipo para agregar"></select><button type="button" id="ag" title="Agregar" aria-label="Agregar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tx">Agregar</span></button></span>
+<span class="gr"><button type="button" id="un" title="Conectar" aria-label="Conectar" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.500.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg><span class="tx">Conectar</span></button><button type="button" id="ds" title="Desconectar" aria-label="Desconectar" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.800 12.300l1.700-1.800a5 5 0 0 0-7-7l-1.700 1.700M5.200 11.800l-1.700 1.700a5 5 0 0 0 7 7l1.700-1.700M8 2v3M2 8h3M16 19v3M19 16h3"/></svg><span class="tx">Desconectar</span></button><button type="button" id="au" title="Ordenar" aria-label="Ordenar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg><span class="tx">Ordenar</span></button><button type="button" id="dz" title="Deshacer" aria-label="Deshacer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="tx">Deshacer</span></button></span>
 <i></i>
-<button type="button" id="zm" aria-label="Alejar">−</button><button type="button" id="za">Ajustar</button><button type="button" id="zp" aria-label="Acercar">+</button>
+<select id="vis" aria-label="Datos de cada equipo" title="Datos de cada equipo"><option value="">Vista completa</option><option value="s">Solo nombre e IP</option></select>
 </div>
-<div id="lienzo"></div>
-<p class="nota">Arrastra con el botón izquierdo para mover un equipo. Haz clic derecho en un equipo, una línea o un espacio vacío para ver las opciones. En pantallas táctiles, toca para ver las opciones y arrastra para mover.</p>
+<div class="marco"><div id="lienzo"></div><span class="gr zoom"><button type="button" id="zm" title="Alejar" aria-label="Alejar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg><span class="tx"></span></button><button type="button" id="za" title="Ajustar a la ventana" aria-label="Ajustar a la ventana"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tx"></span></button><button type="button" id="zp" title="Acercar" aria-label="Acercar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tx"></span></button><button type="button" id="pl" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="tx"></span></button></span><div id="vacio" hidden><h2>Aún no hay un dibujo</h2><p>Copia los comandos del paso 2 en el equipo, pega la salida en el paso 3 y pulsa "Dibujar topología". También puedes armarlo a mano con "Agregar".</p><button type="button" id="ej2">Probar con un ejemplo</button></div></div>
 <section class="panel" id="insp" hidden></section>
-<div class="fila" style="margin-bottom:14px"><button type="button" id="png" class="pri">Descargar PNG</button><button type="button" id="svg">Descargar SVG</button><button type="button" id="gj">Guardar proyecto</button><button type="button" id="aj">Abrir proyecto</button><button type="button" id="bp">Borrar proyecto</button><input type="file" id="fj" accept=".json,application/json" hidden></div>
+<p class="nota">Arrastra un equipo para moverlo. Clic derecho en un equipo, una línea o un espacio vacío para ver las opciones; en pantallas táctiles, toca.</p>
+</section>
 <details id="cmpp"><summary>Comparar antes y después</summary>
 <p class="nota">Copia los mismos comandos antes y después de un trabajo, y pega aquí las dos salidas del equipo.</p>
 <div class="g2" style="margin-top:12px"><div><label>Antes<textarea id="ca" rows="8" spellcheck="false"></textarea></label><div class="fila"><button type="button" id="cau">Usar la salida del paso 3</button><button type="button" id="caf">Abrir archivo</button></div></div>
@@ -565,17 +575,21 @@ function construir(d,max){
 // ---------- Distribución automática ----------
 // Cada equipo se dibuja sin recuadro: icono con el texto al lado (red principal) o debajo (equipos de cada red)
 const W=156,SEP=20,FILA=78,FL=25,LC=[96,112],forma=n=>({texto:'texto',lista:'lista',red:'red',internet:'nube'})[n.t]||(/^(isp|vpn|cpe|sw)$/.test(n.r)?'lado':'abajo');
+// Vista simple: de cada equipo solo el nombre y su primera IP. El CPE, las redes y las listas no cambian
+let SIMPLE=false,AUTO=false;
+const datos=n=>!SIMPLE||/^(cpe|red|net)$/.test(n.r)||/^(red|lista|texto|internet)$/.test(n.t)?n.d:n.d.filter(t=>/^(Gateway |Peer )?\d+\.\d+\.\d+\.\d+/.test(t)).slice(0,1);
 const filas=n=>n.d.map(l=>{const m=l.match(/^(\S+)(?:\s+((?:[0-9a-f]{2}:){5}[0-9a-f]{2}))?\s*(.*)$/i);return m?[m[1],m[2]||'',m[3]]:[l,'','']}),anchoFila=n=>LC[0]+LC[1]+Math.min(60,filas(n).reduce((a,f)=>Math.max(a,f[2].length),0))*6.2+16;
 // i y d: distancia a cada lado del centro; h: alto total; b: donde nace la línea hacia abajo
-function caja(n){const f=forma(n),k=n.d.length;
+function caja(n){const D=datos(n),f=forma(n),k=D.length;
  if(f=='texto'){const w=Math.max(40,...n.n.split('\n').map(l=>l.length*7.6+16))/2,h=n.n.split('\n').length*18+10;return{i:w,d:w,h,b:h}}
  if(f=='lista'){const c=Math.max(1,Math.ceil(k/FL)),w=c*anchoFila(n)/2,h=28+Math.min(k,FL)*14;return{i:w,d:w,h,b:h}}
  if(f=='red'){const h=26+14*k+4;return{i:W/2,d:W/2,h,b:h}}
  if(f=='nube'){const h=72+14*k;return{i:80,d:80,h,b:70}}
- if(f=='lado'){const w=Math.max(Math.min(n.n.length,80)*7.8,...n.d.map(t=>Math.min(t.length,80)*6.5));return{i:34,d:40+w,h:Math.max(54,20+14*k),b:51}}
+ if(f=='lado'){const w=Math.max(Math.min(n.n.length,80)*7.8,...D.map(t=>Math.min(t.length,80)*6.5));return{i:34,d:40+w,h:Math.max(54,20+14*k),b:51}}
  return{i:W/2,d:W/2,h:70+14*k+4,b:70+14*k+4}}
 const alto=n=>caja(n).h;
 function ordenar(){
+ AUTO=true;
  const by=r=>S.nodes.filter(n=>n.r==r),cpe=by('cpe')[0],kids=(p,r)=>S.nodes.filter(n=>n.p==p.id&&n.r==r),maxH=l=>l.reduce((a,n)=>Math.max(a,alto(n)),0);
  S.links.forEach(l=>delete l.gx);
  if(!cpe){S.nodes.filter(n=>n.t!='texto').forEach((n,i)=>{n.x=100+(i%5)*(W+60);n.y=(i/5|0)*190});return}
@@ -638,7 +652,7 @@ function dibujo(final){
   // Enlace caído: cruz roja, como en los esquemas
   if(/down$/.test(l.k))el('path',{d:`M${c.x-7} ${c.y-7}l14 14m0-14l-14 14`,stroke:ROJO,'stroke-width':3.4,'stroke-linecap':'round'},g);
   if(l.l)et.push([l,c,co])}
- for(const n of ns){const F=forma(n),c=caja(n),on=!final&&(sel==n.id||une==n.id),g=el('g',{transform:`translate(${n.x} ${n.y})`,...(final?{}:{'data-n':n.id,tabindex:0,role:'button','aria-label':F=='texto'?'Texto: '+n.n:`${T[n.t][0]}: ${n.n}. ${n.d.join(', ')}`})},s);
+ for(const n of ns){const D=datos(n),F=forma(n),c=caja(n),on=!final&&(sel==n.id||une==n.id),g=el('g',{transform:`translate(${n.x} ${n.y})`,...(final?{}:{'data-n':n.id,tabindex:0,role:'button','aria-label':F=='texto'?'Texto: '+n.n:`${T[n.t][0]}: ${n.n}. ${n.d.join(', ')}`})},s);
   const tx=(x,y,t,o,mix)=>{const e=el('text',{x,y,...o},g,mix?undefined:t);if(mix)partes(e,t,mix==2);return e},tj=(y,t,n,o,mix)=>{const c=cabe(t,n,o['font-size']);return tx(0,y,c.t,{...cen,...o,...c.z},mix)},cen={'text-anchor':'middle'},nom={'font-size':13,'font-weight':700,fill:ROJO},dat={'font-size':11,fill:NEGRO};
   // Zona de selección. Las redes, listas y textos muestran su recuadro
   el('rect',{class:'caja',x:-c.i-(F=='lado'?4:0),y:F=='lado'||F=='abajo'?-4:0,width:c.i+c.d+(F=='lado'?8:0),height:c.h+(F=='lado'||F=='abajo'?6:0),rx:F=='red'?4:6,fill:F=='red'?'#dcfadc':'#fff','fill-opacity':F=='red'||F=='lista'?1:F=='texto'?.85:0,stroke:on?'#1769c2':F=='red'?'#1fa01f':F=='lista'?'#6b7280':'none','stroke-width':on?3:1.4,'pointer-events':'all'},g);
@@ -647,8 +661,8 @@ function dibujo(final){
   else if(F=='nube'){el('path',{d:NUBE,transform:'translate(-80 0)',fill:'#e8f3fb',stroke:'#5b8fb0','stroke-width':1.6},g);tx(0,41,corta(n.n,18),{...cen,'font-size':14,'font-weight':700,fill:NEGRO});n.d.forEach((t,j)=>tx(0,82+14*j,corta(t,26),{...cen,...dat},1))}
   else if(F=='lista'){const af=anchoFila(n);if(n.ic){const i=el('g',{transform:`translate(${-c.i+8} 5) scale(.32)`},g);i.innerHTML=T[n.ic][2]}tx(-c.i+(n.ic?34:10),18,corta(n.n,40),nom);filas(n).forEach((q,j)=>{const x=-c.i+10+Math.floor(j/FL)*af,y=36+14*(j%FL);tx(x,y,q[0],{...dat,'font-weight':700,fill:REIP.test(q[0])?AZUL:NEGRO});if(q[1])tx(x+LC[0],y,q[1],{...dat,'font-size':10.500});if(q[2])tx(x+(q[1]?LC[0]+LC[1]:LC[0]),y,corta(q[2],60),dat)})}
   else{const i=el('g',{transform:'translate(-32 0)'},g);i.innerHTML=T[n.t][2];
-   if(F=='lado'){const y=Math.max(14,30-7*n.d.length);tx(40,y,corta(n.n,80),nom);n.d.forEach((t,j)=>tx(40,y+15+14*j,corta(t,80),dat,1))}
-   else{tj(66,n.n,20,nom);n.d.forEach((t,j)=>tj(81+14*j,t,26,dat,1))}}
+   if(F=='lado'){const y=Math.max(14,30-7*D.length);tx(40,y,corta(n.n,80),nom);D.forEach((t,j)=>tx(40,y+15+14*j,corta(t,80),dat,1))}
+   else{tj(66,n.n,20,nom);D.forEach((t,j)=>tj(81+14*j,t,26,dat,1))}}
   if(!final&&n.q){el('circle',{cx:30,cy:2,r:8,fill:'#fff4dc',stroke:'#d98e04'},g);el('text',{x:30,y:6,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#8a5a00'},g,'?')}
   if(F!='texto')el('title',{},g,[T[n.t][0]+': '+n.n,...n.d,...(n.q&&!final?['Tipo supuesto: revísalo']:[])].join('\n'))}
  // Puertos e IP del enlace, al lado de la línea
@@ -660,7 +674,7 @@ function dibujo(final){
 function pintar(){
  const {s,w,h}=dibujo(false),z=$('lienzo'),foco=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.n;s.setAttribute('width',w*zoom);s.setAttribute('height',h*zoom);z.replaceChildren(s);z.classList.toggle('une',une!==null);
  if(foco){const e=z.querySelector(`[data-n="${foco}"]`);if(e)e.focus({preventScroll:true})}
- const v=!S.nodes.length;for(const i of ['png','svg','au'])$(i).disabled=v;botones();$('dz').disabled=!hist.length;for(const [i,on] of [['un',une!==null&&!corte],['ds',une!==null&&corte]]){$(i).className=on?'on':'';$(i).setAttribute('aria-pressed',on)}$('ds').disabled=!S.links.length;
+ const v=!S.nodes.length;for(const i of ['png','svg','au'])$(i).disabled=v;$('vacio').hidden=!v;botones();$('dz').disabled=!hist.length;for(const [i,on] of [['un',une!==null&&!corte],['ds',une!==null&&corte]]){$(i).className=on?'on':'';$(i).setAttribute('aria-pressed',on)}$('ds').disabled=!S.links.length;
  guardarSesion();
  if(!!$('ipar').querySelector('[data-p="Topología"]')==v)partesInforme();
 }
@@ -668,8 +682,13 @@ function pintar(){
 function guardarSesion(){const p=proyecto();for(const q of [p,{...p,ant:''},{...p,ant:'',det:null,cmp:null}])try{sessionStorage.setItem('topologia',JSON.stringify(q));return}catch(e){}}
 function ajustar(){const {w,h}=dibujo(true),z=$('lienzo');zoom=Math.max(.02,Math.min(1.2,(z.clientWidth-4)/w,(z.clientHeight-4)/h));pintar()}
 const tope=()=>1000;
-const antes=()=>{hist.push(JSON.stringify({nodes:S.nodes,links:S.links}));if(hist.length>40)hist.shift();tocado=true};
-const nota=(t,mal)=>{$('msg').textContent=t;$('msg').className=mal?'bad':''};
+const antes=()=>{hist.push(JSON.stringify({nodes:S.nodes,links:S.links}));if(hist.length>40)hist.shift();tocado=true;AUTO=false};
+// Los avisos largos se muestran en una línea, con el detalle al abrirlo
+const nota=(t,mal,res)=>{const m=$('msg'),l=t.split('\n');m.className=mal?'bad':'';if(!res&&l.length<3)return void(m.textContent=t);
+ const b=document.createElement('b'),d=document.createElement('details'),s=document.createElement('summary'),x=document.createElement('div');b.textContent=res||l[0];s.textContent='Ver detalle';x.textContent=(res?l:l.slice(1)).join('\n');d.append(s,x);m.replaceChildren(b,d)};
+// Panel de pasos: al dibujar se oculta para dejarle espacio al dibujo
+function verPanel(v){document.querySelector('main').classList.toggle('solo',!v);const b=$('pan'),t=v?'Ocultar pasos':'Ver pasos';b.querySelector('.tx').textContent=t;b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-expanded',v)}
+function pleno(v){document.body.classList.toggle('pleno',v);$('pl').setAttribute('aria-pressed',v);$('pl').className=v?'on':'';$('pl').title=v?'Salir de pantalla completa':'Pantalla completa';$('pl').setAttribute('aria-label',$('pl').title);ajustar()}
 
 // ---------- Edición ----------
 function panel(){
@@ -778,13 +797,20 @@ $('un').onclick=()=>modo(false,'Elige el primer equipo.');
 $('ds').onclick=()=>modo(true,'Elige la línea que quieres quitar, o los dos equipos que une.');
 $('bp').onclick=()=>{
  if(!confirm('¿Borrar el proyecto? Se eliminan el dibujo, el texto pegado y los datos del cliente. No se puede deshacer.'))return;
- S={nodes:[],links:[]};PLAN=false;D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';for(const i of ['iing','isvc','idir','iobs'])$(i).value='';DET=null;elegidas={};$('ca').value=$('cd').value='';DIF=null;verCmp();verDetalle();panel();ajustar();
+ S={nodes:[],links:[]};PLAN=false;D=null;sel=null;une=null;hist=[];tocado=false;$('txt').value='';$('cli').value='';for(const i of ['iing','isvc','idir','iobs'])$(i).value='';DET=null;elegidas={};$('ca').value=$('cd').value='';DIF=null;verCmp();verDetalle();panel();verPanel(true);ajustar();
  try{sessionStorage.removeItem('topologia')}catch(e){}
  nota('Proyecto borrado de este navegador. Los archivos que hayas descargado no se eliminan.')};
 function botones(){const c=!S.nodes.length&&!$('ca').value&&!$('cd').value;$('gj').disabled=c;$('bp').disabled=c&&!$('txt').value&&!$('cli').value}
 $('txt').oninput=botones;
 $('au').onclick=()=>{antes();ordenar();ajustar()};
-$('dz').onclick=()=>{const h=hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));sel=null;panel();pintar()};
+$('dz').onclick=()=>{const h=hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));AUTO=false;sel=null;panel();pintar()};
+$('pan').onclick=()=>{const v=document.querySelector('main').classList.contains('solo');if(v&&document.body.classList.contains('pleno'))salir();verPanel(v);ajustar();if(v&&innerWidth<=1000)$('pasos').scrollIntoView({block:'start'})};
+const salir=()=>{if(document.fullscreenElement)document.exitFullscreen();pleno(false)};
+$('pl').onclick=()=>{if(document.body.classList.contains('pleno'))return salir();pleno(true);const r=document.documentElement.requestFullscreen;if(r)r.call(document.documentElement).then(()=>setTimeout(ajustar,150),()=>{})};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('pleno'))pleno(false)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&$('menu').hidden&&document.body.classList.contains('pleno')&&!document.fullscreenElement)pleno(false)});
+$('vis').onchange=()=>{SIMPLE=!!$('vis').value;if(AUTO)ordenar();else if(!SIMPLE&&S.nodes.length)nota('Si los equipos quedan muy juntos, pulsa "Ordenar".');ajustar()};
+$('ej2').onclick=()=>$('ej').click();
 $('zp').onclick=()=>{zoom=Math.min(3,zoom*1.25);pintar()};$('zm').onclick=()=>{zoom=Math.max(.02,zoom/1.25);pintar()};$('za').onclick=ajustar;
 $('cli').oninput=$('fec').oninput=pintar;
 
@@ -795,13 +821,13 @@ const xml=()=>{const d=dibujo(true);return{...d,t:new XMLSerializer().serializeT
 $('svg').onclick=()=>bajar(new Blob([xml().t],{type:'image/svg+xml'}),nombre('svg'));
 $('png').onclick=()=>{const {t,w,h}=xml(),u=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})),i=new Image(),mal=()=>{URL.revokeObjectURL(u);nota('No se pudo crear el PNG. Prueba con SVG.',true)};
  i.onload=()=>{const k=Math.min(2,16000/w,16000/h,Math.sqrt(2e8/(w*h))),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?bajar(b,nombre('png')):mal(),'image/png')};i.onerror=mal;i.src=u};
-const proyecto=()=>({v:1,plan:PLAN,mar:$('mar').value,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links,inf:Object.fromEntries(['iing','isvc','idir','iobs'].map(i=>[i,$(i).value])),det:DET,ant:$('ca').value.slice(0,3e6),cmp:DIF});
+const proyecto=()=>({v:1,plan:PLAN,vis:SIMPLE?'s':'',auto:AUTO,mar:$('mar').value,cli:$('cli').value,fec:$('fec').value,nodes:S.nodes,links:S.links,inf:Object.fromEntries(['iing','isvc','idir','iobs'].map(i=>[i,$(i).value])),det:DET,ant:$('ca').value.slice(0,3e6),cmp:DIF});
 function abrir(p){
  if(!p||!Array.isArray(p.nodes)||!Array.isArray(p.links))throw 0;
  const s=(x,n)=>String(x??'').slice(0,n),f=x=>Number.isFinite(x)?x:0,ids={},nodes=p.nodes.slice(0,50000).map(n=>{const id='n'+seq++;ids[n.id]=id;return{id,t:Object.hasOwn(T,n.t)?n.t:'equipo',n:s(n.n,300),d:(Array.isArray(n.d)?n.d:[]).slice(0,5000).map(x=>s(x,300)),x:f(n.x),y:f(n.y),q:!!n.q,...(Object.hasOwn(T,n.ic)?{ic:n.ic}:{}),...(n.g?{g:s(n.g,8)}:{}),...(n.fab?{fab:s(n.fab,60)}:{}),...(n.mod?{mod:s(n.mod,80),org:s(n.org,60)}:{}),...(n.r?{r:s(n.r,8)}:{}),p0:n.p}});
  nodes.forEach(n=>{if(ids[n.p0])n.p=ids[n.p0];delete n.p0});
  const links=p.links.filter(l=>ids[l.a]&&ids[l.b]).map(l=>({id:'l'+seq++,a:ids[l.a],b:ids[l.b],l:s(l.l,200),k:Object.hasOwn(KD,l.k)?l.k:'',...(Number.isFinite(l.gx)&&Number.isFinite(l.gy)?{gx:l.gx,gy:l.gy}:{})}));
- S={nodes,links};PLAN=p.plan===true;$('cli').value=s(p.cli,60);$('mar').value=MARCAS.CMDS[p.mar]?p.mar:'fortinet';verComandos();if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;for(const i of ['iing','isvc','idir','iobs'])$(i).value=s(p.inf&&p.inf[i],i=='iobs'?3000:80);DET=detalleDe(p.det);$('ca').value=s(p.ant,3e6);$('cd').value='';DIF=COMPARAR.deArchivo(p.cmp);verCmp();panel();ajustar();verDetalle();
+ S={nodes,links};PLAN=p.plan===true;$('cli').value=s(p.cli,60);$('mar').value=MARCAS.CMDS[p.mar]?p.mar:'fortinet';verComandos();if(/^\d{4}-\d\d-\d\d$/.test(p.fec))$('fec').value=p.fec;sel=null;une=null;hist=[];tocado=false;for(const i of ['iing','isvc','idir','iobs'])$(i).value=s(p.inf&&p.inf[i],i=='iobs'?3000:80);DET=detalleDe(p.det);$('ca').value=s(p.ant,3e6);$('cd').value='';DIF=COMPARAR.deArchivo(p.cmp);verCmp();SIMPLE=p.vis=='s';$('vis').value=SIMPLE?'s':'';AUTO=p.auto===true;panel();verPanel(!nodes.length);ajustar();verDetalle();
 }
 $('gj').onclick=()=>{bajar(new Blob([JSON.stringify(proyecto())],{type:'application/json'}),nombre('json'));tocado=false};
 $('aj').onclick=()=>$('fj').click();
@@ -938,11 +964,11 @@ function analizar(){
  if(!ks.some(k=>!/^(perf|status|cpu|mem)$/.test(k))){tablas(D);$('tablas').scrollIntoView({block:'nearest'});return nota('No hay datos para dibujar la topología, pero abajo está el detalle de lo que enviaste.'+(S.nodes.length?' El dibujo anterior se conserva.':''))}
  const x=construir(D,+$('max').value||Infinity);
  if(x.nodes.length<2)return tablas(D),nota('No hay datos suficientes para dibujar. Incluye al menos '+['int','route'].map(k=>`"${NOM[k]}"`).join(' y ')+'.',true);
- S={nodes:x.nodes,links:x.links};PLAN=false;sel=null;une=null;hist=[];tocado=false;ordenar();panel();ajustar();tablas(D);
+ S={nodes:x.nodes,links:x.links};PLAN=false;sel=null;une=null;hist=[];tocado=false;ordenar();panel();verPanel(false);ajustar();tablas(D);
  // Comando presente pero sin datos leídos: puede estar vacío o tener otro formato
  const vac={arp:D.arp,lldp:D.lldp,dhcp:D.dhcp,vpn:Object.keys(D.vpn),bgp:D.bgp,ospf:D.ospf,fsw:D.fsw,ap:D.ap,sta:D.sta,dev:D.dev||[],pol:D.pol,pbr:D.pbr,static:D.est,perf:Object.keys(D.perf),sdm:Object.keys(D.sd),sdhc:Object.keys(D.sd),...D.vac},mal=D.mal||[],sin=ks.filter(k=>vac[k]&&!vac[k].length&&!mal.includes(k)),falta=['int','arp','route'].filter(k=>!ks.includes(k)&&!(k=='route'&&ks.includes('db'))&&!(k=='int'&&ks.includes('ipb'))),q=S.nodes.filter(n=>n.q).length;
- nota([`Dibujo listo con ${ks.length} comandos.`,EQ.length>1&&`El texto trae ${EQ.length} equipos: se dibujó ${nomEq(eq)}. Elige otro en "Equipo a dibujar", en el paso 3.`,cam&&`Se reconoció la salida de un equipo ${MARCAS.NOMBRE[mar]}.`,q&&`${q} equipos marcados con "?" tienen un tipo supuesto: selecciónalos para corregirlo. La marca no sale en la imagen.`,falta.length&&'Para completar el dibujo falta: '+falta.map(nom).join(', ')+'.',sin.length&&'Sin datos en: '+sin.map(nom).join(', ')+'.',...S.nodes.filter(n=>n.r=='isp'&&n.t=='pe'&&n.q&&!pe(n.n)).map(n=>`${n.d.find(z=>z.startsWith('Gateway '))||'El gateway'}: es un PE (Provider Edge), pero la salida no dice cuál. Haz clic derecho en él para ${RED?'elegirlo de la red':'ponerle nombre, ej. PE5-ABC'}${n.d.some(z=>MAC.test(z))?'; después se reconocerá solo por su MAC':''}.`),mal.length&&`El equipo no aceptó: ${mal.map(nom).join(', ')}.${mal.some(k=>/^diag/.test(nom(k)))?' Normalmente es porque la cuenta no tiene permiso para comandos "diagnose". Pídelo a quien administra el equipo o repite ese comando con otra cuenta.':''}`,'El detalle de cada comando está debajo del dibujo.',...x.info].filter(Boolean).join('\n'));
- $('msg').scrollIntoView({block:'start'});
+ nota([`Dibujo listo con ${ks.length} comandos.`,EQ.length>1&&`El texto trae ${EQ.length} equipos: se dibujó ${nomEq(eq)}. Elige otro en la lista que está sobre el dibujo.`,cam&&`Se reconoció la salida de un equipo ${MARCAS.NOMBRE[mar]}.`,q&&`${q} equipos marcados con "?" tienen un tipo supuesto: selecciónalos para corregirlo. La marca no sale en la imagen.`,falta.length&&'Para completar el dibujo falta: '+falta.map(nom).join(', ')+'.',sin.length&&'Sin datos en: '+sin.map(nom).join(', ')+'.',...S.nodes.filter(n=>n.r=='isp'&&n.t=='pe'&&n.q&&!pe(n.n)).map(n=>`${n.d.find(z=>z.startsWith('Gateway '))||'El gateway'}: es un PE (Provider Edge), pero la salida no dice cuál. Haz clic derecho en él para ${RED?'elegirlo de la red':'ponerle nombre, ej. PE5-ABC'}${n.d.some(z=>MAC.test(z))?'; después se reconocerá solo por su MAC':''}.`),mal.length&&`El equipo no aceptó: ${mal.map(nom).join(', ')}.${mal.some(k=>/^diag/.test(nom(k)))?' Normalmente es porque la cuenta no tiene permiso para comandos "diagnose". Pídelo a quien administra el equipo o repite ese comando con otra cuenta.':''}`,'El detalle de cada comando está debajo del dibujo.',...x.info].filter(Boolean).join('\n'),false,[`Dibujo listo: ${S.nodes.length} equipos y redes`,EQ.length>1&&`${nomEq(eq)}, 1 de ${EQ.length} equipos del texto`,q&&`${q} por confirmar`,falta.length&&`faltan ${falta.length} ${falta.length==1?'comando':'comandos'}`,mal.length&&`${mal.length} sin permiso`].filter(Boolean).join(' · ')+'.');
+ $('visor').scrollIntoView({block:'start'});
 }
 $('an').onclick=analizar;$('eqs').onchange=analizar;
 // Agrega al dibujo lo que sabe otro equipo de la red: su propio modelo y el de sus vecinos
@@ -986,7 +1012,7 @@ function planificar(p){
  const x=construir(d,Infinity);
  S={nodes:x.nodes,links:x.links};PLAN=true;sel=null;une=null;hist=[];tocado=false;$('cli').value=(p.host||'').slice(0,60);
  // Las VLAN sin IP también son parte del diseño
- ordenar();panel();ajustar();d.rt=[];d.fsw=[];tablas(d);
+ ordenar();panel();verPanel(false);ajustar();d.rt=[];d.fsw=[];tablas(d);
  const sin=p.ifs.filter(i=>i.sin).map(i=>i.al||i.n);
  nota(['Dibujo de lo planificado en el generador. No viene de un equipo instalado.',sin.length&&`VLAN sin IP, no se dibujan: ${sin.join(', ')}.`,'Después de instalar, pega la salida del equipo para dibujar lo que quedó funcionando.',...x.info.filter(t=>!/^No se detect/.test(t))].filter(Boolean).join('\n'))}
 // Lista de la red: se guarda en este navegador hasta que se quite
