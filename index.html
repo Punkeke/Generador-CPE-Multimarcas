@@ -66,6 +66,7 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
 .al{flex:none}#gcomp .term{max-height:32vh}#gcomp .cod{overflow-anchor:none}
+.acc{grid-column:1/-1}.acc table{width:100%;border-collapse:collapse;font-size:.9rem}.acc caption{text-align:left;font-weight:600;padding-bottom:6px}.acc th,.acc td{padding:7px 6px;border-top:1px solid var(--ln);text-align:center;font-weight:400}.acc thead th{font-size:.8rem;color:var(--mu);border-top:0}.acc th:first-child{text-align:left}.acc small{display:block;color:var(--mu)}.acc td input{display:inline-block;vertical-align:middle}.acc p{margin:8px 0 0;font-size:.82rem;color:var(--mu)}
 .term mark{display:inline-block;min-width:100%;background:#ffe066;color:#1a1400;border-radius:2px}.term mark.quita{text-decoration:line-through}
 .sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub .on{background:var(--ac);border-color:var(--ac);color:var(--on)}
 .grupo{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}.leyenda{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.82rem;color:var(--mu)}.leyenda b{background:#ffe066;color:#1a1400;padding:0 6px;border-radius:3px;font-weight:600}.leyenda i{flex:1}.leyenda button{padding:4px 10px}
@@ -202,8 +203,8 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 <label class="ck"><input type="checkbox" id="sr" checked>Mantener la ruta estática por defecto</label>
 </fieldset></details>
 <fieldset><legend>Acceso y política</legend>
-<label class="ck"><input type="checkbox" id="mw">Permitir HTTPS y SSH por la WAN (además de ping)</label>
-<label class="ck"><input type="checkbox" id="ins">Incluir HTTP y Telnet en LAN (inseguro)</label>
+<div class="acc fo"><table><caption>Protocolos permitidos (allowaccess)</caption><thead><tr><th scope="col">Protocolo</th><th scope="col">LAN y loopback</th><th scope="col">WAN</th></tr></thead><tbody id="ac"></tbody></table>
+<p>Activado = permitido. Las VLAN adicionales solo permiten ping.</p></div>
 <label class="ck"><input type="checkbox" id="pol" checked>Borrar políticas 1 y 2 y crear ANY-ANY</label>
 <label class="ck"><input type="checkbox" id="nat">NAT en la política (solo si la LAN es privada)</label>
 <label class="ck ch"><input type="checkbox" id="sv" checked>Guardar la configuración en el equipo al final</label>
@@ -382,6 +383,15 @@ gen();})();
 let vendor='fortinet';
 const M={'40F':['wan','lan'],'60F':['wan1','internal'],'80F':['wan1','internal'],'100F':['wan1','lan'],'120G / 121G':['port1','lan'],'200F':['wan1','lan'],'50G / 51G':['wan','lan'],'90G / 91G':['wan1','lan'],'200G / 201G':['wan1','lan']};
 const $=i=>document.getElementById(i), v=i=>$(i).value.trim();
+// Protocolos de "set allowaccess": [valor, nombre, uso, LAN, WAN] (1 = permitido por defecto)
+const ACC=[['ping','Ping','Responder pruebas de conexión',1,1],['https','HTTPS','Administración web',1,0],['ssh','SSH','Administración por consola',1,0],['snmp','SNMP','Monitoreo',1,0],['fgfm','FGFM','FortiManager',1,0],
+ ['radius-acct','RADIUS accounting','Registros RADIUS',0,0],['http','HTTP','Web sin cifrar: inseguro',0,0],['telnet','Telnet','Consola sin cifrar: inseguro',0,0],
+ ['fabric','Security Fabric','FortiAP, FortiSwitch y otros equipos Fortinet',0,0],['probe-response','Probe response','Responder sondas de otros FortiGate',0,0],['ftm','FTM','FortiToken Mobile',0,0],['speed-test','Speed test','Prueba de velocidad (FortiOS 7.0 o posterior)',0,0]];
+for(const [k,n,d,l,w] of ACC){const f=document.createElement('tr'),h=document.createElement('th'),t=document.createElement('small');h.scope='row';t.textContent=d;h.append(n,t);f.append(h);
+ for(const [z,x,q] of [['l',l,'LAN y loopback'],['w',w,'WAN']]){const c=document.createElement('td'),i=document.createElement('input');i.type='checkbox';i.id=`a${z}-${k}`;i.defaultChecked=!!x;i.setAttribute('aria-label',`${n} en ${q}`);c.append(i);f.append(c)}
+ $('ac').append(f)}
+const permite=(z,si=true)=>ACC.filter(a=>$(`a${z}-${a[0]}`).checked==si);
+const allow=z=>{const a=permite(z).map(x=>x[0]).join(' ');return '        '+(a?'set allowaccess '+a:'unset allowaccess')};
 for(const m in M)$('model').add(new Option('FortiGate '+m,m));
 const num=s=>{const p=s.split('.');return p.length==4&&p.every(x=>/^\d{1,3}$/.test(x)&&+x<256)?p.reduce((a,x)=>a*256+ +x,0):null};
 const str=n=>[24,16,8,0].map(b=>Math.floor(n/2**b)%256).join('.');
@@ -557,7 +567,7 @@ function gen(){
    xi.push('        set mode static',`        set ip ${g('ip')} ${mask(c)}`);
    B[vd].r.push('    edit 0',`        set gateway ${nh}`,`        set device "${nm}"`,`        set distance ${di}`,'    next');
   }
-  xi.push(`        set allowaccess ${$('mw').checked?'ping https ssh':'ping'}`,'        set role wan','    next');
+  xi.push(allow('w'),'        set role wan','    next');
  });
  $('rl').querySelectorAll('fieldset').forEach((fs,i)=>{
   if(![...fs.querySelectorAll('input')].some(e=>e.value.trim()))return;
@@ -597,8 +607,6 @@ function gen(){
  }
  if(wm=='pppoe'){for(const i of ['pu','pp'])if(!v(i))E('Completa usuario y clave PPPoE.',i);safe(v('pu'),'Usuario','pu');safe(v('pp'),'Clave','pp')}
 
- const mgmt='ping https ssh snmp fgfm radius-acct'+($('ins').checked?' http telnet':'');
- const acc='ping'+($('mw').checked?' https ssh':'');
  const addr=()=>{
   if(wm=='static')return[`        set mode static`,`        set ip ${v('wip')} ${mask(wc)}`];
   if(wm=='dhcp')return['        set mode dhcp','        set defaultgw enable'];
@@ -608,14 +616,14 @@ function gen(){
  G.push('config system interface');
  if(hasL){G.push(`    edit "${lan}"`);
  G.push('        set mode static');
- G.push(`        set ip ${v('lip')} ${mask(lc)}`,`        set allowaccess ${mgmt}`,'        set role lan','    next');}
- if(lo)G.push('    edit "LOOPBACK"','        set vdom "root"','        set type loopback',`        set ip ${v('oip')} ${mask(oc)}`,`        set allowaccess ${mgmt}`,'    next');
+ G.push(`        set ip ${v('lip')} ${mask(lc)}`,allow('l'),'        set role lan','    next');}
+ if(lo)G.push('    edit "LOOPBACK"','        set vdom "root"','        set type loopback',`        set ip ${v('oip')} ${mask(oc)}`,allow('l'),'    next');
 if(hasW){
  if(vlan){
   G.push(`    edit "${wp}"`,'        set mode static','    next',
    `    edit "${wan}"`,'        set vdom "root"',`        set interface "${wp}"`,`        set vlanid ${vlan}`);
  }else G.push(`    edit "${wp}"`);
- G.push(...addr(),`        set allowaccess ${acc}`,'        set role wan','    next');
+ G.push(...addr(),allow('w'),'        set role wan','    next');
 }
  G.push(...xi,'end','');
  if(G[G.length-3]=='config system interface')G.splice(-3);
@@ -834,8 +842,14 @@ const gwAuto=(ip,c,gw)=>{const x=num(ip),n=net(x,c);return gw||str(x==n.first?n.
 function avisos(){
  const F=vendor=='fortinet',C=vendor=='cisco',a=[],{L,W}=parcialAhora(),pol=F&&$('pol').checked&&L&&W,redes=[v('lip'),...filas('vl').map(f=>val(f,'ip')),...filas('hl').map(f=>val(f,'ip'))].filter(Boolean);
  if(pol)a.push('Política ANY-ANY: permite todo el tráfico, también el que entra desde la WAN.');
- if(F&&$('mw').checked)a.push('El equipo se podrá administrar por HTTPS y SSH desde la WAN.');
- if(F&&$('ins').checked)a.push('HTTP y Telnet envían las claves sin cifrar.');
+ if(F){
+  const usa=[...(L||$('lo').checked?['l']:[]),...(W||filas('al').length?['w']:[])],tiene=(z,...k)=>permite(z).filter(x=>k.includes(x[0])).map(x=>x[1]);
+  const adm=usa.includes('w')?tiene('w','https','ssh','http','telnet'):[],otros=usa.includes('w')?permite('w').filter(x=>!['ping','https','ssh','http','telnet'].includes(x[0])).map(x=>x[1]):[],cl=ACC.filter(x=>['http','telnet'].includes(x[0])&&usa.some(z=>$(`a${z}-${x[0]}`).checked)).map(x=>x[1]);
+  if(adm.length)a.push(`El equipo se podrá administrar desde la WAN por ${adm.join(', ')}.`);
+  if(otros.length)a.push(`También aceptará desde la WAN: ${otros.join(', ')}.`);
+  if(cl.length)a.push(`${cl.join(' y ')}: envía las claves sin cifrar.`);
+  if(L&&!tiene('l','https','ssh','http','telnet').length)a.push('No se podrá administrar el equipo desde la LAN: activa HTTPS o SSH.');
+ }
  const nat=$('nat').checked&&(!F||pol);
  if($('nat').checked&&!nat)a.push('NAT marcado, pero esta configuración no crea la política: no se aplicará.');
  if(!F&&nat&&!(redes.length&&(W||filas('al').length)))a.push('NAT marcado, pero faltan la LAN o la WAN: no se aplicará.');
@@ -862,6 +876,7 @@ function resumen(){
  if(filas('rl').length)o.push(['Rutas',filas('rl').map(f=>`${val(f,'dst')} por ${val(f,'gw')}`).join('\n')]);
  if($('bgp').checked)o.push(['BGP',`AS ${v('as')}\n`+v('nb').split('\n').filter(l=>l.trim()).map(l=>{const [ip,as]=l.split(',');return `Vecino ${ip.trim()} · AS ${as.trim()}`}).join('\n')]);
  o.push(['NAT',$('nat').checked?'Sí':'No']);
+ if(F)for(const [z,n,x] of [['l','Acceso LAN',L||$('lo').checked],['w','Acceso WAN',W||filas('al').length]])if(x)o.push([n,`Permitido: ${permite(z).map(a=>a[1]).join(', ')||'nada'}\nNo permitido: ${permite(z,false).map(a=>a[1]).join(', ')||'nada'}`]);
  if(F)o.push(['Política',$('pol').checked&&L&&W?'ANY-ANY':'No se modifica']);
  return o;
 }
@@ -897,6 +912,8 @@ function aplicar(x){
  try{
   for(const k in LISTAS)$(k).replaceChildren();
   marca(x.v);$('pp').value='';
+  // Plantillas anteriores a la lista de protocolos
+  if(x.c&&'mw' in x.c)for(const [k,,,l,w] of ACC){$('al-'+k).checked=!!l||(!!x.c.ins&&/^(http|telnet)$/.test(k));$('aw-'+k).checked=!!w||(!!x.c.mw&&/^(https|ssh)$/.test(k))}
   CAMPOS.forEach(i=>{const e=$(i),y=x.c&&x.c[i];if(y===undefined)return;if(e.type=='checkbox')e.checked=!!y;else if(e.tagName!='SELECT'||[...e.options].some(o=>o.value==y))e.value=y});
   for(const k in LISTAS)for(const fila of (x.l&&x.l[k])||[]){$(LISTAS[k]).click();const f=$(k).lastElementChild;f.querySelectorAll('[data-k]').forEach(e=>{if(fila[e.dataset.k]!==undefined)e.value=fila[e.dataset.k]})}
  }finally{aplicando=false}
@@ -940,7 +957,7 @@ function marca(x){
  vendor=x;document.body.dataset.v=x;for(const k in M)delete M[k];Object.assign(M,VM[x]);
  $('model').replaceChildren(...Object.keys(M).map(m=>new Option((x=='fortinet'?'FortiGate ':x=='cisco'?'Cisco ':'Huawei ')+m,m)));
  const f=x=='fortinet';
- for(const id of ['mw','ins','pol'])$(id).closest('label').hidden=!f;
+ for(const id of ['pol'])$(id).closest('label').hidden=!f;
  $('vd').closest('details').hidden=!f;if(!f)$('vd').checked=false;
  $('pol').closest('fieldset').querySelector('legend').textContent=f?'Acceso y política':'NAT y guardado';
  $('nat').closest('label').lastChild.textContent=f?'NAT en la política (solo si la LAN es privada)':'NAT de salida (solo si la LAN es privada)';
