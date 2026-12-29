@@ -418,5 +418,5 @@ System capabilities enabled     :bridge router
 Management address type  :ipv4
 Management address value :192.168.10.2
 `};
-return{CMDS,marca,ocultar,leer,EJ,NOMBRE:{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'},PAUSA:{cisco:'terminal length 0',huawei:'screen-length 0 temporary'}};
+return{CMDS,corto,marca,ocultar,leer,EJ,NOMBRE:{fortinet:'FortiGate',cisco:'Cisco',huawei:'Huawei'},PAUSA:{cisco:'terminal length 0',huawei:'screen-length 0 temporary'}};
 })();
