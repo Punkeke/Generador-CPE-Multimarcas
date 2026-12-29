@@ -52,7 +52,7 @@ footer{text-align:right;padding:0 24px 16px;font-size:.75rem;color:var(--mu)}
 nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .on{background:var(--ac);border-color:var(--ac);color:var(--on)}
 #prod textarea{margin:10px 0}#ed details>summary+fieldset{border:0;padding:0}#ed legend{display:none}
 .al{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--ac);background:var(--er);max-height:22vh;overflow:auto}.al:empty{display:none}
-.term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 Consolas,monospace}
+.term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 "Cascadia Code",Consolas,monospace}
 #prod .term{min-height:180px}
 [aria-invalid=true]{border-color:var(--ac);background:var(--er)}[data-falta]{border-color:#d98e04}
 details:has([aria-invalid=true])>summary{color:var(--ac)}details:has([aria-invalid=true])>summary::after{content:" · revisar"}
@@ -65,6 +65,14 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
+.al{flex:none}#gcomp .term{max-height:32vh}#gcomp .cod{overflow-anchor:none}
+.term mark{display:inline-block;min-width:100%;background:#ffe066;color:#1a1400;border-radius:2px}.term mark.quita{text-decoration:line-through}
+.sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub .on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.grupo{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}.leyenda{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.82rem;color:var(--mu)}.leyenda b{background:#ffe066;color:#1a1400;padding:0 6px;border-radius:3px;font-weight:600}.leyenda i{flex:1}.leyenda button{padding:4px 10px}
+.cod{display:flex;align-items:flex-start;flex:1;min-height:0;overflow:auto}.cod:has(>pre[hidden]){display:none}.pane .cod{overflow:visible}
+.cod>pre{overflow:visible!important;max-height:none!important;padding-left:12px!important}
+.ln{position:sticky;left:0;flex:none;padding:16px 10px 16px 14px;min-width:46px;text-align:right;white-space:pre;color:#7f91a5;background:#080d14;border-right:1px solid #273445;font:13px/1.6 "Cascadia Code",Consolas,monospace;user-select:none;-webkit-user-select:none}.ln:empty{display:none}
+@media(max-width:900px){.cod{max-height:70vh}}
 .borrar{align-items:center;margin-bottom:14px}#bt{color:var(--ac)}#bn{font-size:.82rem;color:var(--mu)}
 #f>:is(fieldset,details){position:relative}#f .bs{position:absolute;top:10px;right:12px;margin:0;padding:4px 10px;font-size:.8rem;font-weight:400;color:var(--mu)}#f>details>summary{padding-right:80px}
 @media(max-width:900px){body{padding-bottom:72px}#fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;padding:12px;background:var(--ac);border-color:var(--ac);color:var(--on);box-shadow:0 4px 16px #0006}}
@@ -220,8 +228,16 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 </div>
 <section>
 <div id="pw" class="al"></div>
+<div class="sub" id="pv"><button type="button" data-p="gcomp" class="on">Configuración completa</button><button type="button" data-p="gcmd">Comandos y reversa</button></div>
+<div id="gcomp" class="grupo">
+<div class="leyenda"><span id="cl" role="status"></span><i></i><button type="button" id="ca" aria-label="Cambio anterior">▲ Anterior</button><button type="button" id="cs" aria-label="Cambio siguiente">▼ Siguiente</button></div>
+<div class="term"><div class="bar"><span>Configuración actual</span></div><pre id="pa"></pre></div>
+<div class="term"><div class="bar"><span>Configuración con los cambios (solo para revisar)</span></div><pre id="pn"></pre></div>
+</div>
+<div id="gcmd" class="grupo" hidden>
 <div class="term"><div class="bar"><span>Cambios</span><button type="button" id="pc">Copiar cambios</button></div><pre id="po"></pre></div>
 <div class="term"><div class="bar"><span>Reversa (guardar antes de intervenir)</span><button type="button" id="rc2">Copiar reversa</button></div><pre id="pr"></pre></div>
+</div>
 </section>
 </main>
 <script>
@@ -229,25 +245,26 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 const F={'system global':['hostname'],'system dns':['primary','secondary'],'system interface':['mode','ip','allowaccess','status','alias'],'router static':['dst','gateway','device','distance','status'],'system dhcp server':['status','default-gateway','netmask','dns-service','dns-server1','dns-server2','start-ip','end-ip']};
 let items=[];
 function parse(text){
- const st=[],all=[];let buf='';
+ const st=[],all=[];let buf='',nl=-1,l0=0;
  for(const raw of text.split(/\r?\n/)){
+  nl++;if(!buf)l0=nl;
   buf+=(buf?'\n':'')+raw;
   if((buf.replace(/\\./g,'').split('"').length-1)%2)continue; // valor de varias líneas
   const l=buf.trim();buf='';let m;const top=()=>st[st.length-1];
-  if(m=l.match(/^config (.+)/))st.push({c:m[1]});
-  else if(m=l.match(/^edit (.+)/)){if(top()&&top().e!==undefined)st.pop();st.push({e:m[1],sets:{}});all.push({path:st.slice(),sets:top().sets})}
+  if(m=l.match(/^config (.+)/))st.push({c:m[1],k:l0});
+  else if(m=l.match(/^edit (.+)/)){if(top()&&top().e!==undefined)st.pop();st.push({e:m[1],sets:{},pos:{},k:l0});all.push({path:st.slice(),sets:top().sets,nodo:top()})}
   else if(l=='next'){if(top()&&top().e!==undefined)st.pop()}
   else if(l=='end'){if(top()&&top().e!==undefined)st.pop();st.pop()}
   else if(m=l.match(/^set (\S+) ([\s\S]+)/)){const t=top();if(!t)continue;
-   if(!t.sets){t.sets={};all.push({path:st.slice(),sets:t.sets})}t.sets[m[1]]=m[2]}
+   if(!t.sets){t.sets={};t.pos={};all.push({path:st.slice(),sets:t.sets,nodo:t})}t.sets[m[1]]=m[2];t.pos[m[1]]=[l0,nl+1];t.ult=nl+1}
  }
  const out=[];
  for(const x of all){
   const p=x.path,i=p.findIndex(n=>F[n.c]);if(i<0)continue;
   const sec=p[i].c,rest=p.slice(i+1),vd=p[0].c=='vdom'&&p[1]?p[1].e:p[0].c=='global'?'global':'';
-  if(rest.length<2){const it={sec,vd,id:rest[0]?rest[0].e:null,old:{...x.sets}};out.push(it)}
+  if(rest.length<2){const it={sec,vd,id:rest[0]?rest[0].e:null,old:{...x.sets},nodo:x.nodo};out.push(it)}
   else if(sec=='system dhcp server'&&rest[1].c=='ip-range'){const d=out.find(o=>o.sec==sec&&o.vd==vd&&o.id==rest[0].e);
-   if(d&&!d.range){d.range=rest[2].e;for(const k of ['start-ip','end-ip'])if(x.sets[k])d.old[k]=x.sets[k]}}
+   if(d&&!d.range){d.range=rest[2].e;d.rnodo=x.nodo;for(const k of ['start-ip','end-ip'])if(x.sets[k])d.old[k]=x.sets[k]}}
  }
  return out;
 }
@@ -277,6 +294,41 @@ function script(list,back){
  return out;
 }
 const otra=()=>window.prodOtro&&vendor!='fortinet'?window.prodOtro:null;
+// ---------- Configuración completa: actual y resultante ----------
+// ops: [{a,b,n}] reemplaza las líneas a..b (sin incluir b) por n; a==b agrega, n vacío quita
+let fuente=null,saltos=[],cual=-1,espera=0;
+window.compara=(lineas,ops,aviso)=>{clearTimeout(espera);espera=setTimeout(()=>pintaCompara(lineas,ops,aviso),lineas&&lineas.length>3000?250:60)};
+function pintaCompara(lineas,ops,aviso){
+ const pa=$('pa'),pn=$('pn'),ok=!!lineas&&!aviso;pa.dataset.v=pn.dataset.v=ok?1:0;saltos=[];cual=-1;
+ $('ca').disabled=$('cs').disabled=!ok||!ops.length;
+ if(!ok){pa.textContent=pn.textContent=aviso||'Pega la configuración actual y pulsa "Analizar configuración".';$('cl').textContent='';return}
+ const A=[],N=[],marca=(o,l,c)=>{const m=document.createElement('mark');m.textContent=l||' ';m.className=c;m.dataset.c=saltos.length-1;o.push(m,'\n')};let i=0,nn=0;
+ const igual=h=>{if(h>i){const t=lineas.slice(i,h).join('\n')+'\n';A.push(t);N.push(t);nn+=h-i;i=h}};
+ ops=ops.slice().sort((x,y)=>x.a-y.a||x.b-y.b);
+ for(const o of ops){igual(o.a);saltos.push([o.a,nn]);
+  for(;i<o.b;i++)marca(A,lineas[i],o.n.length?'':'quita');
+  o.n.forEach(l=>{marca(N,l,'');nn++})}
+ igual(lineas.length);pa.replaceChildren(...A);pn.replaceChildren(...N);
+ const c=$('cl'),b=document.createElement('b');b.textContent='amarillo';
+ c.replaceChildren(...(ops.length?[`${ops.length} ${ops.length==1?'cambio':'cambios'} en `,b,$('extra').value.trim()?'. Los comandos adicionales no se muestran aquí.':'']:['Sin cambios todavía.']));
+ if(ops.length)irA(0,true);
+}
+function irA(k,suave){cual=(k+saltos.length)%saltos.length;saltos[cual].forEach((l,j)=>{const p=$(j?'pn':'pa'),caja=p.parentNode,m=p.querySelector(`[data-c="${cual}"]`),y=m?m.getBoundingClientRect().top-caja.getBoundingClientRect().top+caja.scrollTop:16+l*(p.scrollHeight-32)/Math.max(1,p.textContent.split('\n').length-1);caja.scrollTop=Math.max(0,y-50)});
+ if(!suave)$('cl').textContent=`Cambio ${cual+1} de ${saltos.length}`}
+$('cs').onclick=()=>irA(cual+1);$('ca').onclick=()=>irA(cual-1);
+document.querySelectorAll('#pv button').forEach(b=>b.onclick=()=>document.querySelectorAll('#pv button').forEach(x=>{x.className=x==b?'on':'';$(x.dataset.p).hidden=x!=b}));
+function opsForti(list){
+ const o=[],sang=n=>fuente[n].match(/^\s*/)[0];
+ for(const {it,ch} of list){const nuevos=[];
+  for(const k in ch){const b=ch[k][1],rg=/^(start|end)-ip$/.test(k),n=rg?it.rnodo:it.nodo,p=n&&n.pos[k];
+   if(p)o.push({a:p[0],b:p[1],n:b?[`${sang(p[0])}set ${k} ${b}`]:[]});
+   else if(!b)continue;
+   else if(rg&&!n)nuevos.push(`set ${k} ${b}`);
+   else{const q=n.ult||n.k+1;o.push({a:q,b:q,n:[`${n.ult?sang(Object.values(n.pos)[0][0]):sang(n.k)+'    '}set ${k} ${b}`]})}}
+  if(nuevos.length){const n=it.nodo,q=n.ult||n.k+1,g=sang(n.k)+'    ';o.push({a:q,b:q,n:[g+'config ip-range',g+'    edit 1',...nuevos.map(x=>g+'        '+x),g+'    next',g+'end']})}
+ }
+ return o;
+}
 function gen(){
  if(otra())return otra().gen();
  const list=[],err=[],warn=[];
@@ -296,10 +348,11 @@ function gen(){
  $('po').textContent=bad?'Corrige los errores.':o.join('\n')||'Sin cambios todavía.';
  $('pr').textContent=bad||!list.length?'':script(list.slice().reverse(),true).join('\n');
  $('pc').disabled=bad||!o.length;$('rc2').disabled=bad||!list.length;
+ compara(items.length?fuente:null,bad||!items.length?[]:opsForti(list),bad?'Corrige los errores para ver la comparación.':'');
 }
 $('parse').onclick=()=>{
  if(otra())return otra().analizar();
- items=parse($('cur').value);$('ed').replaceChildren();
+ items=parse($('cur').value);fuente=$('cur').value.split(/\r?\n/);$('ed').replaceChildren();
  for(const it of items){
   const fs=document.createElement('fieldset'),lg=document.createElement('legend');
   lg.textContent=[it.vd&&`[${it.vd}]`,it.sec,it.id,it.old.vlanid&&`(VLAN ${it.old.vlanid})`].filter(Boolean).join(' ');
@@ -900,6 +953,14 @@ function marca(x){
 }
 document.querySelectorAll('#vendors button').forEach(b=>b.onclick=()=>marca(b.dataset.v));
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').textContent],{type:'text/plain'}));a.download=`${vendor}_${v('host').replace(/\W+/g,'-')||'config'}.txt`;a.click()};
+// Números de línea: van en una columna aparte, así no se copian ni se descargan
+for(const [id,bt] of [['out','cp'],['ver','vc'],['po','pc'],['pr','rc2'],['pa',''],['pn','']]){
+ const pre=$(id),caja=document.createElement('div'),ln=document.createElement('div');
+ caja.className='cod';ln.className='ln';ln.setAttribute('aria-hidden','true');pre.before(caja);caja.append(ln,pre);
+ // Sin números cuando solo hay un aviso ("Completa los datos…")
+ const num=()=>{const t=pre.textContent.replace(/\n+$/,'');ln.textContent=(bt?$(bt).disabled:pre.dataset.v!='1')||!t?'':t.split('\n').map((_,i)=>i+1).join('\n')};
+ new MutationObserver(num).observe(pre,{childList:true});num();
+}
 // Vistas del resultado
 document.querySelectorAll('#vistas button').forEach(b=>b.onclick=()=>document.querySelectorAll('#vistas button').forEach(x=>{x.className=x==b?'on':'';$(x.dataset.p).hidden=x!=b}));
 $('vc').onclick=()=>{
@@ -917,20 +978,21 @@ $('vc').onclick=()=>{
 <script>
 // Equipo en producción para Cisco (running-config) y Huawei (current-configuration)
 window.prodOtro=(()=>{
-let items=[];
+let items=[],fuente=null;
 const C=()=>vendor=='cisco',NO=()=>C()?'no':'undo';
 const larga=m=>{if(/^\d{1,2}$/.test(m)&&+m<=32)return +m;for(let c=0;c<=32;c++)if(mask(c)==m)return c;return null};
 const ips=s=>s.split(/\s+/).every(x=>num(x)!==null);
 function parse(text){
- const bl=[];let cur=null;
+ const bl=[];let cur=null,i=-1;
  for(const l of text.split(/\r?\n/)){
+  i++;
   if(!l.trim())continue;
   if(/^[!#]/.test(l)){cur=null;continue}
-  if(/^\s/.test(l)){if(cur)cur.l.push(l.trim())}else bl.push(cur={h:l.trim(),l:[]});
+  if(/^\s/.test(l)){if(cur){cur.l.push(l.trim());cur.p.push(i)}}else bl.push(cur={h:l.trim(),l:[],p:[],i});
  }
- const out=[],add=(t,titulo,old,x={})=>out.push({t,titulo,old,...x});
+ const out=[];let B;const add=(t,titulo,old,x={})=>out.push({t,titulo,old,bl:B,...x});
  const una=(b,re)=>{const l=b.l.find(z=>re.test(z));return l?l.match(re)[1].trim():''},todas=(b,re)=>b.l.filter(z=>re.test(z)).map(z=>z.match(re)[1].trim()).join(' ');
- for(const b of bl){let m;
+ for(const b of bl){let m;B=b;
   if(m=b.h.match(C()?/^hostname (\S+)/:/^sysname (\S+)/))add('host','Equipo',{nombre:m[1]});
   else if(m=b.h.match(/^interface (\S.*)/)){
    const old={'descripción':una(b,/^description (.+)/),ip:una(b,/^ip address ((?!.* (?:secondary|sub)$).+)/),estado:b.l.includes('shutdown')?'apagada':'activa'};
@@ -993,6 +1055,20 @@ function cmds(it,de,a){
  o.push(C()?' exit':' quit');
  return o;
 }
+// Cambios sobre el texto completo, para la comparación
+function ops(it,a){
+ const o=[],b=it.bl,cab=n=>o.push({a:b.i,b:b.i+1,n}),de=it.old;
+ if(it.t=='host'){cab([`${C()?'hostname':'sysname'} ${a.nombre}`]);return o}
+ if(it.t=='exc'){const x=a['direcciones excluidas'];cab(x?[`ip dhcp excluded-address ${x}`]:[]);return o}
+ if(it.t=='ruta'){cab(a.destino?[`${C()?'ip route':'ip route-static'}${it.vrf} ${a.destino} ${a[RUTA]}`]:[]);return o}
+ const campos=it.t=='int'?[['descripción',/^description /,'description '],['ip',/^ip address (?!.* (?:secondary|sub)$)/,'ip address '],['dns dhcp',/^dhcp server dns-list /,'dhcp server dns-list '],['estado',/^shutdown$/,'shutdown']]
+  :C()?[['red',/^network /,'network '],['gateway',/^default-router /,'default-router '],['dns',/^dns-server /,'dns-server ']]:[['gateway',/^gateway-list /,'gateway-list '],['dns',/^dns-list /,'dns-list ']];
+ for(const [k,re,pre] of campos){if((de[k]||'')==(a[k]||''))continue;
+  const ln=b.p.filter((_,j)=>re.test(b.l[j])),nuevo=k=='estado'?a[k]=='apagada'?[' shutdown']:[]:a[k]?[' '+pre+a[k]]:[];
+  if(ln.length)ln.forEach((x,j)=>o.push({a:x,b:x+1,n:j?[]:nuevo}));
+  else if(nuevo.length){const q=k=='descripción'||!b.p.length?b.i+1:b.p[b.p.length-1]+1;o.push({a:q,b:q,n:nuevo})}}
+ return o;
+}
 function gen(){
  const list=[],err=[],warn=[],nuevos=items.map(it=>Object.fromEntries(Object.entries(it.els).map(([k,e])=>[k,e.value.trim().replace(/\s+/g,k=='descripción'?'$&':' ')])));
  items.forEach((it,i)=>{const a=nuevos[i],ch=Object.keys(a).filter(k=>a[k]!=it.old[k]);
@@ -1015,6 +1091,7 @@ function gen(){
  $('po').textContent=bad?'Corrige los errores.':hay?env([...list.flatMap(([it,a])=>cmds(it,it.old,a)),...(extra?[extra]:[])]).join('\n'):'Sin cambios todavía.';
  $('pr').textContent=bad||!list.length?'':env(list.slice().reverse().flatMap(([it,a])=>cmds(it,a,it.old))).join('\n');
  $('pc').disabled=bad||!hay;$('rc2').disabled=bad||!list.length;
+ compara(items.length?fuente:null,bad?[]:list.flatMap(([it,a])=>ops(it,a)),bad?'Corrige los errores para ver la comparación.':'');
 }
 function analizar(){
  const t=$('cur').value.replace(/\x1b\[[0-9;]*[A-Za-z]/g,''),ed=$('ed');items=[];ed.replaceChildren();
@@ -1023,7 +1100,7 @@ function analizar(){
  if(/-{2,}\s?More\s?-{2,}/i.test(t))m=`El texto tiene pausas "More" y puede estar incompleto. Ejecuta "${C()?'terminal length 0':'screen-length 0 temporary'}" y vuelve a copiarlo.`;
  else if(otraMarca&&otraMarca!=(C()?'Cisco':'Huawei'))m=`Este texto parece de un equipo ${otraMarca}. Cambia la marca arriba.`;
  else if(/^interface /m.test(t)&&!/^[ \t]+\S/m.test(t))m='El texto perdió los espacios al inicio de las líneas. Vuelve a copiarlo desde la terminal.';
- else{items=parse(t);if(!items.length)m='No se encontraron secciones compatibles en el texto pegado.'}
+ else{items=parse(t);fuente=t.split(/\r?\n/);if(!items.length)m='No se encontraron secciones compatibles en el texto pegado.'}
  if(m)ed.textContent=m;
  for(const it of items){
   const fs=document.createElement('fieldset'),lg=document.createElement('legend'),det=document.createElement('details'),sm=document.createElement('summary');
