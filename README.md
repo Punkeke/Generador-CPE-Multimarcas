@@ -8,5 +8,6 @@ Sirve para generar configuraciones BÁSICAS y SEMI-AVANZADAS, editar CFG previam
 - **Plantillas:** se guardan solo en el navegador y sin claves.
 - **Tipos de configuración (`configuraciones.html`):** elige en el menú una configuración (internet, NAT, respaldo, VPN, SD-WAN, VXLAN, FortiLink, FortiSwitch, DHCP por MAC, certificación) y completa solo los datos que pide. Al cambiar de tipo se borra lo anterior. Los tipos están en `configuraciones.js`; no agregues ahí claves ni datos de clientes.
 - **Topología (`topologia.html`):** copia los comandos sugeridos, pega la salida de un FortiGate y obtén un diagrama editable que se descarga en PNG o SVG. Todo se procesa en el navegador.
+  - **Red del operador (opcional):** con un CSV de columnas `nombre;ip;modelo;sitio;tipo` (tipo: `pe`, `nucleo`, `agregacion`, `router` o `acceso`) la topología reconoce los PE y switches por su nombre LLDP, por el alias de la interfaz o por la IP del gateway. Solo `nombre` es obligatoria. El archivo se guarda en el navegador de cada persona: no lo subas a este repositorio, porque es público.
 
 Prueba los comandos en un equipo de laboratorio antes de usarlos en un cliente.
