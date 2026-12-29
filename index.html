@@ -52,7 +52,7 @@ footer{text-align:right;padding:0 24px 16px;font-size:.75rem;color:var(--mu)}
 nav{display:flex;gap:8px;padding:12px 24px 0;max-width:1400px;margin:auto}nav .on{background:var(--ac);border-color:var(--ac);color:var(--on)}
 #prod textarea{margin:10px 0}#ed details>summary+fieldset{border:0;padding:0}#ed legend{display:none}
 .al{white-space:pre-wrap;padding:10px 14px;border-radius:8px;border-left:5px solid var(--ac);background:var(--er);max-height:22vh;overflow:auto}.al:empty{display:none}
-.term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 Consolas,monospace}
+.term pre{margin:0;padding:16px;overflow:auto;flex:1;color:#d5e5f5;font:13px/1.6 "Cascadia Code",Consolas,monospace}
 #prod .term{min-height:180px}
 [aria-invalid=true]{border-color:var(--ac);background:var(--er)}[data-falta]{border-color:#d98e04}
 details:has([aria-invalid=true])>summary{color:var(--ac)}details:has([aria-invalid=true])>summary::after{content:" · revisar"}
@@ -65,6 +65,10 @@ body[data-v=fortinet] .ch,body:not([data-v=fortinet]) .fo{display:none}
 #res{margin:0;padding:16px;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 16px;align-content:start}#res dt{color:#aab8c8}#res dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fila{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#tmsg{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--mu)}
 #fab{display:none}
+.cod{display:flex;align-items:flex-start;flex:1;min-height:0;overflow:auto}.cod:has(>pre[hidden]){display:none}.pane .cod{overflow:visible}
+.cod>pre{overflow:visible!important;max-height:none!important;padding-left:12px!important}
+.ln{position:sticky;left:0;flex:none;padding:16px 10px 16px 14px;min-width:46px;text-align:right;white-space:pre;color:#7f91a5;background:#080d14;border-right:1px solid #273445;font:13px/1.6 "Cascadia Code",Consolas,monospace;user-select:none;-webkit-user-select:none}.ln:empty{display:none}
+@media(max-width:900px){.cod{max-height:70vh}}
 .borrar{align-items:center;margin-bottom:14px}#bt{color:var(--ac)}#bn{font-size:.82rem;color:var(--mu)}
 #f>:is(fieldset,details){position:relative}#f .bs{position:absolute;top:10px;right:12px;margin:0;padding:4px 10px;font-size:.8rem;font-weight:400;color:var(--mu)}#f>details>summary{padding-right:80px}
 @media(max-width:900px){body{padding-bottom:72px}#fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;padding:12px;background:var(--ac);border-color:var(--ac);color:var(--on);box-shadow:0 4px 16px #0006}}
@@ -900,6 +904,14 @@ function marca(x){
 }
 document.querySelectorAll('#vendors button').forEach(b=>b.onclick=()=>marca(b.dataset.v));
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').textContent],{type:'text/plain'}));a.download=`${vendor}_${v('host').replace(/\W+/g,'-')||'config'}.txt`;a.click()};
+// Números de línea: van en una columna aparte, así no se copian ni se descargan
+for(const [id,bt] of [['out','cp'],['ver','vc'],['po','pc'],['pr','rc2']]){
+ const pre=$(id),caja=document.createElement('div'),ln=document.createElement('div');
+ caja.className='cod';ln.className='ln';ln.setAttribute('aria-hidden','true');pre.before(caja);caja.append(ln,pre);
+ // Sin números cuando solo hay un aviso ("Completa los datos…")
+ const num=()=>{const t=pre.textContent.replace(/\n+$/,'');ln.textContent=$(bt).disabled||!t?'':t.split('\n').map((_,i)=>i+1).join('\n')};
+ new MutationObserver(num).observe(pre,{childList:true});num();
+}
 // Vistas del resultado
 document.querySelectorAll('#vistas button').forEach(b=>b.onclick=()=>document.querySelectorAll('#vistas button').forEach(x=>{x.className=x==b?'on':'';$(x.dataset.p).hidden=x!=b}));
 $('vc').onclick=()=>{
